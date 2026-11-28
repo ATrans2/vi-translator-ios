@@ -25,6 +25,8 @@ extension PsStream: GameStream {}
  * The steps are those of xbox.com's player (see the open-source XStreaming and Greenlight): start
  * the session, wait for the console, swap the WebRTC offer and answer and the network candidates
  * through the servers, then the data channels' greetings (message, control, input) and a keep-alive.
+ * All of it but the peer is the shared core's (`XboxSession` and the channels' messages, as the
+ * desktop's player and the Android app have them); the peer is the system's libwebrtc.
  *
  * The picture takes the PS5's path: WebRTC hands each H.264 frame to the app's own decoder
  * (XboxDecoder), which is the PS5's (VideoToolbox into GPU buffers, FrameConverter, the Reader), and,
@@ -46,7 +48,8 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
     private let lock = NSLock()
     private var stopped = false
     private var task: Task<Void, Never>?
-    private var home: XboxHome?
+    /** (under lock) */
+    private var session: XboxSession?
     private var factory: RTCPeerConnectionFactory?
     private var pc: RTCPeerConnection?
     private var channels: [String: RTCDataChannel] = [:]
@@ -103,18 +106,20 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
             return
         }
         stopped = true
+        let session = self.session
         lock.unlock()
         task?.cancel()
+        // (closed on Microsoft's side, and a session still getting ready gives up at once)
+        if let session { DispatchQueue.global().async { session.stop() } }
         VideoOut.shared.stop()
         q.async { [self] in
             for t in timers { t.cancel() }
             timers = []
             let chans = Array(channels.values)
             channels = [:]
-            let (pc, factory, home, audio, video) = (self.pc, self.factory, self.home, self.audio, self.video)
+            let (pc, factory, audio, video) = (self.pc, self.factory, self.audio, self.video)
             self.pc = nil
             Task.detached {
-                await home?.stop()
                 for c in chans { c.close() }
                 pc?.close()
                 _ = factory
@@ -146,22 +151,24 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
     // ---- the session
 
     private func connect() async throws {
-        let login = try await XboxAuth.streaming()
-        let h = XboxHome(login, resolution: resolution)
-        q.sync { home = h }
-        // the console's state now (and the region that has it): asleep, it's woken first
-        guard let now = try await h.consoles().first(where: { $0.serverId == console.serverId }) else {
-            throw XboxFailure(L("This Xbox isn't on your Microsoft account's list any more. Choose it again in Setup."))
+        let account = try XboxAuth.account()
+        let tz = Int32(TimeZone.current.secondsFromGMT() / 60)
+        let s = XboxSession(account: account, consoleId: console.serverId, resolution: UInt32(resolution), tzMinutes: tz)
+        lock.lock()
+        session = s
+        let stoppedAlready = stopped
+        lock.unlock()
+        // (stop() came first: it had no session to end)
+        if stoppedAlready {
+            DispatchQueue.global().async { s.stop() }
+            throw CancellationError()
         }
-        if now.asleep { try await wake(h) }
+        // the session, the console woken if it sleeps, and its sign-in: until it's ready for the peer
+        let keepAlive = try await offThread { try s.prepare() }
         try Task.checkCancellation()
 
-        try await h.play(console.serverId)
-        try await waitReady(h)
-        let keepAlive = await h.keepAliveSeconds()
-
         let offer = try await makePeer()
-        let answer = try await h.exchangeSdp(offer)
+        let answer = try await offThread { try s.exchangeSdp(offer: offer) }
         guard let pc = q.sync(execute: { self.pc }) else { throw CancellationError() }
         try await Self.set(pc, remote: RTCSessionDescription(type: .answer, sdp: answer))
         // (this phone's candidates: all of them, gathered within 5 s)
@@ -169,26 +176,19 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
         while Date() < until, !q.sync(execute: { gathered }) {
             try await Task.sleep(nanoseconds: 100_000_000)
         }
-        let mine = q.sync { localCandidates }
-            .filter { !XboxHome.skip($0.sdp) }
-            .map { c -> IceLine in
-                var s = c.sdp
-                if s.hasPrefix("a=") { s.removeFirst(2) }
-                return IceLine(candidate: s, mid: c.sdpMid ?? "0", index: Int(c.sdpMLineIndex))
-            }
-        let theirs = XboxHome.withTeredo(try await h.exchangeIce(mine))
-        for t in theirs where !XboxHome.skip(t.candidate) {
-            var s = t.candidate
-            if s.hasPrefix("a=") { s.removeFirst(2) }
-            pc.add(RTCIceCandidate(sdp: s, sdpMLineIndex: Int32(t.index), sdpMid: t.mid)) { error in
-                if let error { NSLog("XboxStream: candidate refused: \(s) (\(error))") }
+        let mine = q.sync { localCandidates }.map { XboxCandidate(candidate: $0.sdp, mid: $0.sdpMid ?? "0", mline: UInt16(clamping: $0.sdpMLineIndex)) }
+        for t in try await offThread({ try s.exchangeIce(mine: mine) }) {
+            pc.add(RTCIceCandidate(sdp: t.candidate, sdpMLineIndex: Int32(t.mline), sdpMid: t.mid)) { error in
+                if let error { NSLog("XboxStream: candidate refused: \(t.candidate) (\(error))") }
             }
         }
         try Task.checkCancellation()
 
         q.async { [self] in
             every(Double(keepAlive), first: Double(keepAlive)) {
-                Task { do { try await h.keepAlive() } catch { NSLog("XboxStream: keep-alive: \(error)") } }
+                DispatchQueue.global().async {
+                    do { try s.keepAlive() } catch { NSLog("XboxStream: keep-alive: \(XboxAuth.say(error))") }
+                }
             }
             // no picture within 30 s of connecting: tell the user rather than wait for ever
             q.asyncAfter(deadline: .now() + 30) { [weak self] in
@@ -198,55 +198,26 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
         }
     }
 
-    private func wake(_ h: XboxHome) async throws {
-        do {
-            try await XboxAuth.wake(console.serverId)
-        } catch {
-            NSLog("XboxStream: wake: \(error)")
-        }
-        // (up to 45 s for it to come on)
-        let until = Date().addingTimeInterval(45)
-        while Date() < until {
-            try await Task.sleep(nanoseconds: 3_000_000_000)
-            if let c = try? await h.consoles().first(where: { $0.serverId == console.serverId }), !c.asleep { return }
-        }
-    }
-
-    private func waitReady(_ h: XboxHome) async throws {
-        var connected = false
-        let until = Date().addingTimeInterval(90)
-        while Date() < until {
-            try Task.checkCancellation()
-            let (state, error) = try await h.state()
-            switch state {
-            case "Provisioned": return
-            case "ReadyToConnect":
-                if !connected {
-                    try await h.connect(try await XboxAuth.transferToken())
-                    connected = true
-                }
-            case "Failed": throw XboxFailure(failure(error))
-            default: break
-            }
-            try await Task.sleep(nanoseconds: 1_000_000_000)
-        }
-        throw XboxFailure(L("The Xbox didn't get ready to stream. Check that it's on or asleep (not off), then try again."))
-    }
-
-    /** What the console's error means for the user. */
-    private func failure(_ error: String?) -> String {
-        guard let e = error else { return L("The Xbox refused the stream.") }
-        let low = e.lowercased()
-        if low.contains("disabled streaming") { return L("Remote features are off on the Xbox: Settings › Devices & connections › Remote features.") }
-        if low.contains("waitingforservertoregister") { return L("The Xbox isn't connected to Xbox services. Restart the Xbox (hold its power button for 10 s), then try again.") }
-        if low.contains("xboxstreaminghelper") { return L("The Xbox's streaming stopped working. Restart the Xbox (hold its power button for 10 s), then try again.") }
-        return L("The Xbox refused the stream.") + " (\(e))"
-    }
-
     private func describe(_ e: Error) -> String {
-        if e is XboxAuth.SignedOut { return L("Signed out of Microsoft. Sign in again in Setup.") }
-        if let h = e as? HttpError, h.code == 401 || h.code == 403 { return L("Microsoft refused the sign-in for Remote Play. Sign in again in Setup.") }
-        return e.localizedDescription
+        guard let x = e as? XboxError else { return e.localizedDescription }
+        switch x {
+        case .SignedOut:
+            // (Microsoft no longer takes the saved sign-in: it's forgotten)
+            XboxAuth.signOut()
+            return L("Signed out of Microsoft. Sign in again in Setup.")
+        case .SignInRefused: return L("Microsoft refused the sign-in for Remote Play. Sign in again in Setup.")
+        case .NotListed: return L("This Xbox isn't on your Microsoft account's list any more. Choose it again in Setup.")
+        case .NotReady: return L("The Xbox didn't get ready to stream. Check that it's on or asleep (not off), then try again.")
+        case let .Refused(kind, detail):
+            switch kind {
+            case .remoteFeaturesOff: return L("Remote features are off on the Xbox: Settings › Devices & connections › Remote features.")
+            case .notRegistered: return L("The Xbox isn't connected to Xbox services. Restart the Xbox (hold its power button for 10 s), then try again.")
+            case .streamingStopped: return L("The Xbox's streaming stopped working. Restart the Xbox (hold its power button for 10 s), then try again.")
+            case .other: return L("The Xbox refused the stream.") + (detail.map { " (\($0))" } ?? "")
+            }
+        case .Cancelled: return ""
+        case let .Failed(reason): return reason
+        }
     }
 
     // ---- WebRTC
@@ -294,7 +265,7 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
             }
         }
         // (the console's sound in stereo, as the web player asks)
-        let sdp = offer.sdp.replacingOccurrences(of: "useinbandfec=1", with: "useinbandfec=1;stereo=1")
+        let sdp = xboxStereo(sdp: offer.sdp)
         try await Self.set(p, local: RTCSessionDescription(type: .offer, sdp: sdp))
         return sdp
     }
@@ -323,10 +294,10 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
         guard !isStopped else { return }
         switch label {
         case "message":
-            sendText("message", ["type": "Handshake", "version": "messageV1", "id": uuid(), "cv": nextCv()])
+            sendText("message", xboxHandshake(cv: nextCv()))
         case "input":
             // (who this client is: no touch screen)
-            sendInput(XboxInput.clientMetadata(seq: nextSeq(), ms: elapsedMs()))
+            sendInput(xboxClientMetadata(seq: nextSeq(), ms: elapsedMs()))
         default:
             break
         }
@@ -334,24 +305,22 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
 
     /** (on q) The console's messages: after its HandshakeAck, the greetings that start the picture. */
     private func message(_ text: String) {
-        guard !isStopped, !greeted,
-              let o = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
-              o["type"] as? String == "HandshakeAck" else { return }
+        guard !isStopped, !greeted, xboxIsHandshakeAck(text: text) else { return }
         greeted = true
         // control: allowed in, and a controller slot (as the web player does; the real controller stays on the console)
-        sendText("control", ["message": "authorizationRequest", "accessKey": "4BDB3609-C1F1-4195-9B37-FEFF45DA8B8E"])
-        sendText("control", ["message": "gamepadChanged", "gamepadIndex": 0, "wasAdded": false])
+        sendText("control", xboxAuthorizationRequest())
+        sendText("control", xboxGamepadChanged(index: 0, added: false))
         q.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            self?.sendText("control", ["message": "gamepadChanged", "gamepadIndex": 0, "wasAdded": true])
+            self?.sendText("control", xboxGamepadChanged(index: 0, added: true))
         }
-        for (target, content) in XboxInput.greetings(installId: uuid()) {
-            sendText("message", ["type": "Message", "content": XboxHttp.json(content), "id": uuid(), "target": target, "cv": nextCv()])
-        }
+        let greetings = xboxGreetings(installId: uuid(), firstCv: UInt32(cv + 1))
+        cv += greetings.count
+        for m in greetings { sendText("message", m) }
         keyframe()
         // every 10 s: the input channel's sign of life, and a whole picture again if none came
         every(10, first: 2) { [weak self] in
             guard let self, !self.isStopped else { return }
-            self.sendInput(XboxInput.metadata(seq: self.nextSeq(), ms: self.elapsedMs(), epochMs: UInt32(truncatingIfNeeded: Int64(Date().timeIntervalSince1970 * 1000))))
+            self.sendInput(xboxMetadata(seq: self.nextSeq(), ms: self.elapsedMs(), epochMs: UInt32(truncatingIfNeeded: Int64(Date().timeIntervalSince1970 * 1000))))
             let n = self.video.frames
             if n == self.framesAtCheck { self.keyframe() }
             self.framesAtCheck = n
@@ -360,7 +329,7 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
 
     /** (on q) */
     private func keyframe() {
-        sendText("control", ["message": "videoKeyframeRequested", "ifrRequested": true])
+        sendText("control", xboxKeyframeRequest())
     }
 
     /** (on q) a timer on q */
@@ -372,9 +341,9 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
         timers.append(t)
     }
 
-    private func sendText(_ label: String, _ o: [String: Any]) {
+    private func sendText(_ label: String, _ text: String) {
         guard let dc = channels[label], dc.readyState == .open else { return }
-        dc.sendData(RTCDataBuffer(data: Data(XboxHttp.json(o).utf8), isBinary: false))
+        dc.sendData(RTCDataBuffer(data: Data(text.utf8), isBinary: false))
     }
 
     private func sendInput(_ b: Data) {
@@ -382,9 +351,9 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
         dc.sendData(RTCDataBuffer(data: b, isBinary: true))
     }
 
-    private func nextCv() -> String {
+    private func nextCv() -> UInt32 {
         cv += 1
-        return String(cv)
+        return UInt32(cv)
     }
 
     private func nextSeq() -> UInt32 {

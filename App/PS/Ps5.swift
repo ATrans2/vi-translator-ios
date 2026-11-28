@@ -10,11 +10,7 @@ struct PsConsole: Codable, Equatable {
     var rpKey: Data
 
     /** The number the PS5 wakes up for (its registration key, written in hex). */
-    var credential: UInt64? {
-        let bytes = registKey.prefix { $0 != 0 }
-        guard let s = String(data: bytes, encoding: .utf8) else { return nil }
-        return UInt64(s, radix: 16)
-    }
+    var credential: UInt64? { psCredential(registKey: registKey) }
 
     var name: String { nickname.isEmpty ? "PS5" : nickname }
 }
@@ -125,9 +121,7 @@ enum Ps5 {
     }
 
     /** a PSN account ID: 8 bytes in base64 (12 characters) */
-    static func validAccount(_ a: String) -> Bool {
-        Data(base64Encoded: a.trimmingCharacters(in: .whitespaces))?.count == 8
-    }
+    static func validAccount(_ a: String) -> Bool { psValidAccountId(id: a) }
 }
 
 /** Looks for PlayStations on the home network while it lives; [found] gets the PS5s, on the main thread. */

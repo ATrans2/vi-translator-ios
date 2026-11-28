@@ -203,7 +203,7 @@ struct XboxLinkView: View {
                     codeError = L("The code expired or the sign-in was declined. Get a new code.")
                 }
             } catch {
-                if !Task.isCancelled { codeError = L("Couldn't reach Microsoft: {error}", ("error", error.localizedDescription)) }
+                if !Task.isCancelled { codeError = L("Couldn't reach Microsoft: {error}", ("error", XboxAuth.say(error))) }
             }
         }
     }
@@ -263,15 +263,15 @@ struct XboxLinkView: View {
         listError = nil
         Task { @MainActor in
             do {
-                let list = try await XboxHome(try await XboxAuth.streaming(), resolution: 1080).consoles()
+                let list = try await XboxAuth.consoles()
                 consoles = list
                 // (just one: it's the one)
                 if list.count == 1 && XboxConsole.saved == nil { use(list[0]) }
-            } catch is XboxAuth.SignedOut {
+            } catch XboxError.SignedOut {
                 signed = false
                 listError = L("Signed out of Microsoft. Sign in again.")
             } catch {
-                listError = L("Couldn't get your consoles: {error}", ("error", error.localizedDescription))
+                listError = L("Couldn't get your consoles: {error}", ("error", XboxAuth.say(error)))
             }
             listing = false
         }
