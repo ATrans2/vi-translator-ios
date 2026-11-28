@@ -71,6 +71,14 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
     /** the stream line's numbers (nil without Streaming › stream line) */
     var stats: StreamMeter? { video.stats }
 
+    /** (under lock) the connection to the Xbox was lost while streaming (not refused or ended on purpose) */
+    private var lost = false
+    var lostConnection: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return lost
+    }
+
     init(console: XboxConsole, resolution: Int, reader: Reader, sound: Bool, opts: StreamOpts) {
         self.console = console
         self.resolution = resolution
@@ -418,6 +426,12 @@ extension XboxStream: RTCPeerConnectionDelegate, RTCDataChannelDelegate {
     func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCPeerConnectionState) {
         switch newState {
         case .failed:
+            // (after the picture came: the network lost the Xbox for a moment, the app connects again)
+            if video.frames > 0 {
+                lock.lock()
+                lost = true
+                lock.unlock()
+            }
             fail(L("Couldn't reach the Xbox over the network (Remote Play needs the router to allow it: UPnP, or the Xbox's ports open)."))
         case .closed:
             end(L("The Xbox ended the stream."))

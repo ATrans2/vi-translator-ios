@@ -37,6 +37,28 @@ final class PsStream {
     /** frames decoded (all of them, read or not) */
     var frames: Int { box.decoder.frames }
 
+    /** It ended because the connection to the PS5 was lost (not stopped, refused or ended by the PS5 on purpose). */
+    private(set) var lostConnection = false
+    /** It ended because the PS5 says Remote Play is in use (by another device, or the session it just lost). */
+    private(set) var stillInUse = false
+
+    /**
+     * Chiaki's quit reasons that mean the network lost the PS5 (a Wi-Fi hiccup: no answer in time),
+     * as opposed to the PS5 refusing, being in use elsewhere, shutting down, or the user stopping.
+     */
+    static func lostConnection(_ reason: Int32) -> Bool {
+        // (ChiakiQuitReason's values, chiaki-ng's session.h, in its order: the shim passes only plain
+        // ints. 2 SESSION_REQUEST_UNKNOWN, 7 CTRL_UNKNOWN, 8 CTRL_CONNECT_FAILED, 10 STREAM_CONNECTION_UNKNOWN;
+        // not 1 STOPPED, 3 refused, 4 in use elsewhere, 5 crashed, 6 version, 9 refused, 11 the PS5
+        // disconnected, 12 it shut down, 13 PSN)
+        [2, 7, 8, 10].contains(reason)
+    }
+
+    /** Chiaki's words for a quit reason (for the tests: they check the numbers above are chiaki's). */
+    static func quitReasonWords(_ reason: Int32) -> String {
+        String(cString: vit_ps_quit_reason_string(reason))
+    }
+
     /** What chiaki's threads reach, through its user pointer. */
     private final class Box {
         let decoder: H264Decoder
@@ -202,6 +224,9 @@ final class PsStream {
         case Int(VIT_PS_EVENT_CANT_DISPLAY):
             onCantDisplay?(value != 0)
         case Int(VIT_PS_EVENT_QUIT):
+            lostConnection = Self.lostConnection(Int32(value))
+            // (4: SESSION_REQUEST_RP_IN_USE)
+            stillInUse = value == 4
             let reason = String(cString: vit_ps_quit_reason_string(Int32(value)))
             let detail = (text?.isEmpty == false) ? text! : reason
             onState?(vit_ps_quit_reason_is_error(Int32(value)) ? .failed : .ended, detail)

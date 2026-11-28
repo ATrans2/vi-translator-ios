@@ -1,0 +1,48 @@
+import XCTest
+@testable import VITranslator
+
+/** Connecting again when the console's stream drops by itself (AppModel, Reconnect, PsStream). */
+final class ReconnectTests: XCTestCase {
+    func testADroppedStreamIsConnectedAgainAFewTimes() {
+        var r = Reconnect()
+        r.streaming(at: 0)
+        XCTAssertTrue(r.shouldRetry(dropped: true, wasStreaming: true, at: 10))
+        // (the reconnection couldn't connect yet: tried again, it was a reconnection)
+        XCTAssertTrue(r.shouldRetry(dropped: true, wasStreaming: false, at: 13))
+        XCTAssertTrue(r.shouldRetry(dropped: true, wasStreaming: false, at: 16))
+        XCTAssertFalse(r.shouldRetry(dropped: true, wasStreaming: false, at: 19), "gives up after \(Reconnect.tries)")
+    }
+
+    func testOnlyALostConnectionAfterThePictureIsTriedAgain() {
+        var r = Reconnect()
+        XCTAssertFalse(r.shouldRetry(dropped: true, wasStreaming: false, at: 0), "a first start that never streamed")
+        r.streaming(at: 0)
+        XCTAssertFalse(r.shouldRetry(dropped: false, wasStreaming: true, at: 5), "ended on purpose (refused, stopped, shut down)")
+        XCTAssertEqual(r.used, 0)
+    }
+
+    func testTheCountStartsOverOnceTheStreamRanAWhile() {
+        var r = Reconnect()
+        r.streaming(at: 0)
+        for t in 1...Reconnect.tries {
+            XCTAssertTrue(r.shouldRetry(dropped: true, wasStreaming: true, at: Double(t)))
+            r.streaming(at: Double(t))
+        }
+        // (streamed long enough since the last drop: three more)
+        r.streaming(at: 100)
+        XCTAssertTrue(r.shouldRetry(dropped: true, wasStreaming: true, at: 100 + Reconnect.stableAfter))
+        r.reset()
+        XCTAssertEqual(r.used, 0)
+    }
+
+    func testThePs5sQuitReasonsThatMeanTheNetworkLostIt() {
+        // ChiakiQuitReason: 7 CTRL_UNKNOWN, 10 STREAM_CONNECTION_UNKNOWN (no answer in time) …
+        for lost: Int32 in [2, 7, 8, 10] { XCTAssertTrue(PsStream.lostConnection(lost), "\(lost)") }
+        // … not 1 STOPPED, 4 in use elsewhere, 11 the PS5 disconnected, 12 it shut down
+        for kept: Int32 in [0, 1, 3, 4, 5, 6, 9, 11, 12, 13] { XCTAssertFalse(PsStream.lostConnection(kept), "\(kept)") }
+        // (the numbers are chiaki's: its words for them)
+        XCTAssertEqual(PsStream.quitReasonWords(10), "Unknown Error in Stream Connection")
+        XCTAssertEqual(PsStream.quitReasonWords(7), "Unknown Ctrl Error")
+        XCTAssertEqual(PsStream.quitReasonWords(11), "Remote has disconnected from Stream Connection")
+    }
+}

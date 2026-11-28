@@ -57,6 +57,8 @@ final class AppModel: ObservableObject {
     @Published var tvCount = 0
     /** back from the background, where the TVs lost the translations: Play says why, until dismissed */
     @Published var tvLost = false
+    /** connected TVs showing this phone's page now (asked every few seconds): the phone stays awake meanwhile */
+    private var tvsOnline = 0
     @Published var dark = Prefs.dark
     @Published var uiLang = "en"
     @Published var source: Source?
@@ -208,6 +210,31 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /**
+     * Which TVs show this phone's page now. While one does, the phone doesn't lock by itself: locked,
+     * iOS pauses the app and the TV loses it (about a minute after the last touch, at iOS's
+     * default Auto-Lock), though nothing is being translated yet.
+     */
+    private func watchTvs() {
+        guard let core else { return }
+        io.async {
+            let tvs = core.pairedTvs()
+            let online = tvs.filter { $0.online }.count
+            DispatchQueue.main.async { [self] in
+                if tvCount != tvs.count { tvCount = tvs.count }
+                if tvsOnline != online {
+                    tvsOnline = online
+                    keepAwake()
+                }
+            }
+        }
+    }
+
+    /** (the phone stays on the app while translating, with the Xbox's player open, or while a TV shows its page: iOS pauses apps that leave the screen) */
+    private func keepAwake() {
+        UIApplication.shared.isIdleTimerDisabled = state.running || xbox == .play || tvsOnline > 0
+    }
+
     /** How many TVs are connected (tvCount). */
     func refreshTvs() {
         guard let core else { return }
@@ -239,7 +266,11 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private var ticks = 0
+
     private func everySecond() {
+        ticks += 1
+        if ticks % 3 == 0 { watchTvs() }
         if let r = reader, state == .reading {
             picture.stats = L("{n} read · {ms} ms", ("n", r.read), ("ms", r.lastMs))
         } else if !picture.stats.isEmpty {
@@ -278,14 +309,14 @@ final class AppModel: ObservableObject {
     private func set(_ s: LiveState, _ d: String?) {
         state = s
         detail = d
-        // (the phone stays on the app while translating: iOS pauses apps that leave the screen)
-        UIApplication.shared.isIdleTimerDisabled = s.running || xbox == .play
+        keepAwake()
     }
 
     // ---- translating
 
     /** Start translating from the console chosen in Source (the Xbox: the app's own stream, or Microsoft's player opens). */
     func start() {
+        reconnect.reset()
         switch Prefs.console {
         case "ps5": begin(.ps5)
         case "xbox":
@@ -298,6 +329,7 @@ final class AppModel: ObservableObject {
     func stop() {
         resumeOnActive = false
         retriesLeft = 0
+        reconnect.reset()
         end(.idle, nil)
         if xbox == .play { xbox = nil }
     }
@@ -369,6 +401,7 @@ final class AppModel: ObservableObject {
             case .connecting: self.set(.connecting, nil)
             case .streaming:
                 self.retriesLeft = 0
+                self.reconnect.streaming(at: ProcessInfo.processInfo.systemUptime)
                 self.set(.reading, nil)
             case .ended, .failed:
                 if self.away {
@@ -383,6 +416,11 @@ final class AppModel: ObservableObject {
                         guard let self, self.state == .connecting, self.source == nil else { return }
                         self.begin(.ps5)
                     }
+                } else if self.reconnect.shouldRetry(dropped: st.lostConnection || (self.reconnect.used > 0 && st.stillInUse),
+                                                         wasStreaming: self.state == .reading, at: ProcessInfo.processInfo.systemUptime) {
+                    // (reconnecting, the PS5 may still hold the session it lost for a moment: "in use" is tried again too)
+                    NSLog("the PS5's stream dropped (%@): connecting again (%ld)", d ?? "", self.reconnect.used)
+                    self.reconnectSoon(.ps5)
                 } else {
                     self.end(s == .failed ? .failed : .ended, d)
                 }
@@ -419,12 +457,17 @@ final class AppModel: ObservableObject {
             guard let self, self.xstream === st else { return }
             switch s {
             case .connecting: self.set(.connecting, nil)
-            case .streaming: self.set(.reading, nil)
+            case .streaming:
+                self.reconnect.streaming(at: ProcessInfo.processInfo.systemUptime)
+                self.set(.reading, nil)
             case .ended, .failed:
                 if self.away {
                     // (ended while away: started again on return)
                     self.resumeOnActive = true
                     self.end(.ended, L("iOS paused the app in the background"))
+                } else if self.reconnect.shouldRetry(dropped: st.lostConnection, wasStreaming: self.state == .reading, at: ProcessInfo.processInfo.systemUptime) {
+                    NSLog("the Xbox's stream dropped (%@): connecting again (%ld)", d ?? "", self.reconnect.used)
+                    self.reconnectSoon(.xboxStream)
                 } else {
                     self.end(s == .failed ? .failed : .ended, d)
                 }
@@ -432,6 +475,15 @@ final class AppModel: ObservableObject {
         }
         xstream = st
         st.start()
+    }
+
+    /** The stream dropped by itself: "Connecting…" while it connects again in a moment (unless stopped meanwhile). */
+    private func reconnectSoon(_ s: Source) {
+        end(.connecting, nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Reconnect.delay) { [weak self] in
+            guard let self, self.state == .connecting, self.source == nil else { return }
+            self.begin(s)
+        }
     }
 
     /**
@@ -661,6 +713,8 @@ final class AppModel: ObservableObject {
     private var bgTask: UIBackgroundTaskIdentifier = .invalid
     /** reconnections left after coming back (the PS5 may still hold the last session for a moment) */
     private var retriesLeft = 0
+    /** connecting again when the console's stream drops by itself */
+    private var reconnect = Reconnect()
 
     private func awayTooLong() {
         awayTimer?.invalidate()
