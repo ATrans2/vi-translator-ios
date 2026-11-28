@@ -471,6 +471,22 @@ private let UNIFFI_CALLBACK_UNEXPECTED_ERROR: Int32 = 2
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt8: FfiConverterPrimitive {
+    typealias FfiType = UInt8
+    typealias SwiftType = UInt8
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt8 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: UInt8, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt16: FfiConverterPrimitive {
     typealias FfiType = UInt16
     typealias SwiftType = UInt16
@@ -487,6 +503,22 @@ fileprivate struct FfiConverterUInt16: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterInt16: FfiConverterPrimitive {
+    typealias FfiType = Int16
+    typealias SwiftType = Int16
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int16 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int16, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
     typealias FfiType = UInt32
     typealias SwiftType = UInt32
@@ -496,6 +528,22 @@ fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
     }
 
     public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterInt32: FfiConverterPrimitive {
+    typealias FfiType = Int32
+    typealias SwiftType = Int32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int32, into buf: inout [UInt8]) {
         writeInt(&buf, lower(value))
     }
 }
@@ -1899,6 +1947,611 @@ public func FfiConverterTypeTextRecognizer_lower(_ value: TextRecognizer) -> UIn
 
 
 
+
+
+/**
+ * A signed-in Microsoft account (its refresh token), and the tokens made from it while it lives.
+ */
+public protocol XboxAccountProtocol: AnyObject, Sendable {
+    
+    /**
+     * The consoles the account can stream from (from the first region that lists any).
+     */
+    func consoles() throws  -> [XboxConsoleInfo]
+    
+    /**
+     * The account's gamertag (to show who is signed in).
+     */
+    func gamertag() throws  -> String
+    
+    /**
+     * Wakes the console from sleep (Xbox's own remote power-on).
+     */
+    func wake(consoleId: String) throws 
+    
+}
+/**
+ * A signed-in Microsoft account (its refresh token), and the tokens made from it while it lives.
+ */
+open class XboxAccount: XboxAccountProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_vi_translator_ffi_fn_clone_xboxaccount(self.handle, $0) }
+    }
+    /**
+     * The account as the app saved it (Microsoft's refresh token).
+     */
+public convenience init(refreshToken: String, listener: XboxTokenListener) {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_constructor_xboxaccount_new(
+        FfiConverterString.lower(refreshToken),
+        FfiConverterTypeXboxTokenListener_lower(listener),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_vi_translator_ffi_fn_free_xboxaccount(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * The consoles the account can stream from (from the first region that lists any).
+     */
+open func consoles()throws  -> [XboxConsoleInfo]  {
+    return try  FfiConverterSequenceTypeXboxConsoleInfo.lift(try rustCallWithError(FfiConverterTypeXboxError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxaccount_consoles(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The account's gamertag (to show who is signed in).
+     */
+open func gamertag()throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeXboxError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxaccount_gamertag(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Wakes the console from sleep (Xbox's own remote power-on).
+     */
+open func wake(consoleId: String)throws   {try rustCallWithError(FfiConverterTypeXboxError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxaccount_wake(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(consoleId),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxAccount: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = XboxAccount
+
+    public static func lift(_ handle: UInt64) throws -> XboxAccount {
+        return XboxAccount(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: XboxAccount) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxAccount {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: XboxAccount, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxAccount_lift(_ handle: UInt64) throws -> XboxAccount {
+    return try FfiConverterTypeXboxAccount.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxAccount_lower(_ value: XboxAccount) -> UInt64 {
+    return FfiConverterTypeXboxAccount.lower(value)
+}
+
+
+
+
+
+
+/**
+ * One console's stream session on Microsoft's servers, while the app's peer connects and plays.
+ * `stop` ends it (and a `prepare` still waiting).
+ */
+public protocol XboxSessionProtocol: AnyObject, Sendable {
+    
+    /**
+     * Sends the peer's network candidates (all it gathered); the console's, with the IPv4 ones its
+     * Teredo address stands for, ready to add to the peer (lines without "a=", no end markers).
+     */
+    func exchangeIce(mine: [XboxCandidate]) throws  -> [XboxCandidate]
+    
+    /**
+     * Sends the peer's WebRTC offer (as set as its local description: `xbox_stereo` it first);
+     * the console's answer SDP (up to 30 s).
+     */
+    func exchangeSdp(offer: String) throws  -> String
+    
+    /**
+     * Tells Microsoft the stream is still watched (every `prepare`'s seconds).
+     */
+    func keepAlive() throws 
+    
+    /**
+     * Starts the session and waits for the console to be ready for the peer: Remote Play's login,
+     * the console (woken first when it sleeps: up to 45 s), the session, the console's sign-in
+     * (up to 90 s). The seconds between keep-alives (`keep_alive`).
+     */
+    func prepare() throws  -> UInt32
+    
+    /**
+     * Ends the session on Microsoft's side (quietly: the console may have ended it already), and a
+     * `prepare` still waiting.
+     */
+    func stop() 
+    
+}
+/**
+ * One console's stream session on Microsoft's servers, while the app's peer connects and plays.
+ * `stop` ends it (and a `prepare` still waiting).
+ */
+open class XboxSession: XboxSessionProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_vi_translator_ffi_fn_clone_xboxsession(self.handle, $0) }
+    }
+    /**
+     * A session with the console `console_id` (its server id) at `resolution` (1080 or 720; Microsoft
+     * picks the stream's size by the system the client says it is), in the phone's time zone.
+     */
+public convenience init(account: XboxAccount, consoleId: String, resolution: UInt32, tzMinutes: Int32) {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_constructor_xboxsession_new(
+        FfiConverterTypeXboxAccount_lower(account),
+        FfiConverterString.lower(consoleId),
+        FfiConverterUInt32.lower(resolution),
+        FfiConverterInt32.lower(tzMinutes),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_vi_translator_ffi_fn_free_xboxsession(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Sends the peer's network candidates (all it gathered); the console's, with the IPv4 ones its
+     * Teredo address stands for, ready to add to the peer (lines without "a=", no end markers).
+     */
+open func exchangeIce(mine: [XboxCandidate])throws  -> [XboxCandidate]  {
+    return try  FfiConverterSequenceTypeXboxCandidate.lift(try rustCallWithError(FfiConverterTypeXboxError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxsession_exchange_ice(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceTypeXboxCandidate.lower(mine),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Sends the peer's WebRTC offer (as set as its local description: `xbox_stereo` it first);
+     * the console's answer SDP (up to 30 s).
+     */
+open func exchangeSdp(offer: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeXboxError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxsession_exchange_sdp(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(offer),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Tells Microsoft the stream is still watched (every `prepare`'s seconds).
+     */
+open func keepAlive()throws   {try rustCallWithError(FfiConverterTypeXboxError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxsession_keep_alive(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Starts the session and waits for the console to be ready for the peer: Remote Play's login,
+     * the console (woken first when it sleeps: up to 45 s), the session, the console's sign-in
+     * (up to 90 s). The seconds between keep-alives (`keep_alive`).
+     */
+open func prepare()throws  -> UInt32  {
+    return try  FfiConverterUInt32.lift(try rustCallWithError(FfiConverterTypeXboxError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxsession_prepare(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Ends the session on Microsoft's side (quietly: the console may have ended it already), and a
+     * `prepare` still waiting.
+     */
+open func stop()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxsession_stop(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxSession: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = XboxSession
+
+    public static func lift(_ handle: UInt64) throws -> XboxSession {
+        return XboxSession(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: XboxSession) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxSession {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: XboxSession, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxSession_lift(_ handle: UInt64) throws -> XboxSession {
+    return try FfiConverterTypeXboxSession.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxSession_lower(_ value: XboxSession) -> UInt64 {
+    return FfiConverterTypeXboxSession.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Told each new refresh token Microsoft gives (the app keeps it in place of the old one).
+ */
+public protocol XboxTokenListener: AnyObject, Sendable {
+    
+    func onRefreshToken(refreshToken: String) 
+    
+}
+/**
+ * Told each new refresh token Microsoft gives (the app keeps it in place of the old one).
+ */
+open class XboxTokenListenerImpl: XboxTokenListener, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_vi_translator_ffi_fn_clone_xboxtokenlistener(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_vi_translator_ffi_fn_free_xboxtokenlistener(handle, $0) }
+    }
+
+    
+
+    
+open func onRefreshToken(refreshToken: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxtokenlistener_on_refresh_token(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(refreshToken),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+
+// Put the implementation in a struct so we don't pollute the top-level namespace
+fileprivate struct UniffiCallbackInterfaceXboxTokenListener {
+
+    // Create the VTable using a series of closures.
+    // Swift automatically converts these into C callback functions.
+    //
+    // Store the vtable directly.
+    static let vtable: UniffiVTableCallbackInterfaceXboxTokenListener = UniffiVTableCallbackInterfaceXboxTokenListener(
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            do {
+                try FfiConverterTypeXboxTokenListener.handleMap.remove(handle: uniffiHandle)
+            } catch {
+                print("Uniffi callback interface XboxTokenListener: handle missing in uniffiFree")
+            }
+        },
+        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
+            do {
+                return try FfiConverterTypeXboxTokenListener.handleMap.clone(handle: uniffiHandle)
+            } catch {
+                fatalError("Uniffi callback interface XboxTokenListener: handle missing in uniffiClone")
+            }
+        },
+        onRefreshToken: { (
+            uniffiHandle: UInt64,
+            refreshToken: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeXboxTokenListener.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.onRefreshToken(
+                     refreshToken: try FfiConverterString.lift(refreshToken)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        }
+    )
+
+    // Rust stores this pointer for future callback invocations, so it must live
+    // for the process lifetime (not just for the init function call).
+    //
+    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
+    // This is safe because the pointee is initialized once during static init
+    // and never mutated by either side of the FFI.  Its fields are C function pointers.
+    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfaceXboxTokenListener> = {
+        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfaceXboxTokenListener>.allocate(capacity: 1)
+        ptr.initialize(to: vtable)
+        return UnsafePointer(ptr)
+    }()
+}
+
+private func uniffiCallbackInitXboxTokenListener() {
+    uniffi_vi_translator_ffi_fn_init_callback_vtable_xboxtokenlistener(UniffiCallbackInterfaceXboxTokenListener.vtablePtr)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxTokenListener: FfiConverter {
+    fileprivate static let handleMap = UniffiHandleMap<XboxTokenListener>()
+
+    typealias FfiType = UInt64
+    typealias SwiftType = XboxTokenListener
+
+    public static func lift(_ handle: UInt64) throws -> XboxTokenListener {
+        if ((handle & 1) == 0) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return XboxTokenListenerImpl(unsafeFromHandle: handle)
+        } else {
+            // Swift-generated handle, get the object from the handle map
+            return try handleMap.remove(handle: handle)
+        }
+    }
+
+    public static func lower(_ value: XboxTokenListener) -> UInt64 {
+         if let rustImpl = value as? XboxTokenListenerImpl {
+             // Rust-implemented object.  Clone the handle and return it
+            return rustImpl.uniffiCloneHandle()
+         } else {
+            // Swift object, generate a new vtable handle and return that.
+            return handleMap.insert(obj: value)
+         }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxTokenListener {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: XboxTokenListener, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxTokenListener_lift(_ handle: UInt64) throws -> XboxTokenListener {
+    return try FfiConverterTypeXboxTokenListener.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxTokenListener_lower(_ value: XboxTokenListener) -> UInt64 {
+    return FfiConverterTypeXboxTokenListener.lower(value)
+}
+
+
+
+
 /**
  * One area read by the app itself (`process_areas`).
  */
@@ -2329,6 +2982,156 @@ public func FfiConverterTypeOcrWord_lift(_ buf: RustBuffer) throws -> OcrWord {
 #endif
 public func FfiConverterTypeOcrWord_lower(_ value: OcrWord) -> RustBuffer {
     return FfiConverterTypeOcrWord.lower(value)
+}
+
+
+/**
+ * The PS5 the app is linked with: Remote Play's keys for it, as linking gave them.
+ */
+public struct PsLinkedConsole: Equatable, Hashable {
+    public var host: String
+    public var nickname: String
+    /**
+     * 6 bytes
+     */
+    public var mac: Data
+    /**
+     * 16 bytes each
+     */
+    public var registKey: Data
+    public var rpKey: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(host: String, nickname: String, 
+        /**
+         * 6 bytes
+         */mac: Data, 
+        /**
+         * 16 bytes each
+         */registKey: Data, rpKey: Data) {
+        self.host = host
+        self.nickname = nickname
+        self.mac = mac
+        self.registKey = registKey
+        self.rpKey = rpKey
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PsLinkedConsole: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePsLinkedConsole: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PsLinkedConsole {
+        return
+            try PsLinkedConsole(
+                host: FfiConverterString.read(from: &buf), 
+                nickname: FfiConverterString.read(from: &buf), 
+                mac: FfiConverterData.read(from: &buf), 
+                registKey: FfiConverterData.read(from: &buf), 
+                rpKey: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PsLinkedConsole, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.host, into: &buf)
+        FfiConverterString.write(value.nickname, into: &buf)
+        FfiConverterData.write(value.mac, into: &buf)
+        FfiConverterData.write(value.registKey, into: &buf)
+        FfiConverterData.write(value.rpKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePsLinkedConsole_lift(_ buf: RustBuffer) throws -> PsLinkedConsole {
+    return try FfiConverterTypePsLinkedConsole.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePsLinkedConsole_lower(_ value: PsLinkedConsole) -> RustBuffer {
+    return FfiConverterTypePsLinkedConsole.lower(value)
+}
+
+
+/**
+ * The signed-in PSN account: what the app keeps (no password, no token).
+ */
+public struct PsnAccount: Equatable, Hashable {
+    /**
+     * Remote Play's account ID: 8 bytes, base64 (12 characters)
+     */
+    public var accountId: String
+    /**
+     * its online name, if Sony said ("" if not)
+     */
+    public var onlineId: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Remote Play's account ID: 8 bytes, base64 (12 characters)
+         */accountId: String, 
+        /**
+         * its online name, if Sony said ("" if not)
+         */onlineId: String) {
+        self.accountId = accountId
+        self.onlineId = onlineId
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PsnAccount: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePsnAccount: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PsnAccount {
+        return
+            try PsnAccount(
+                accountId: FfiConverterString.read(from: &buf), 
+                onlineId: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PsnAccount, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.accountId, into: &buf)
+        FfiConverterString.write(value.onlineId, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePsnAccount_lift(_ buf: RustBuffer) throws -> PsnAccount {
+    return try FfiConverterTypePsnAccount.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePsnAccount_lower(_ value: PsnAccount) -> RustBuffer {
+    return FfiConverterTypePsnAccount.lower(value)
 }
 
 
@@ -2776,6 +3579,331 @@ public func FfiConverterTypeUiLanguage_lower(_ value: UiLanguage) -> RustBuffer 
 }
 
 
+/**
+ * A network candidate: its line ("candidate:…"), mid and m-line index.
+ */
+public struct XboxCandidate: Equatable, Hashable {
+    public var candidate: String
+    public var mid: String
+    public var mline: UInt16
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(candidate: String, mid: String, mline: UInt16) {
+        self.candidate = candidate
+        self.mid = mid
+        self.mline = mline
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension XboxCandidate: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxCandidate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxCandidate {
+        return
+            try XboxCandidate(
+                candidate: FfiConverterString.read(from: &buf), 
+                mid: FfiConverterString.read(from: &buf), 
+                mline: FfiConverterUInt16.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: XboxCandidate, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.candidate, into: &buf)
+        FfiConverterString.write(value.mid, into: &buf)
+        FfiConverterUInt16.write(value.mline, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxCandidate_lift(_ buf: RustBuffer) throws -> XboxCandidate {
+    return try FfiConverterTypeXboxCandidate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxCandidate_lower(_ value: XboxCandidate) -> RustBuffer {
+    return FfiConverterTypeXboxCandidate.lower(value)
+}
+
+
+/**
+ * An Xbox the account can stream from.
+ */
+public struct XboxConsoleInfo: Equatable, Hashable {
+    /**
+     * its server id
+     */
+    public var id: String
+    public var name: String
+    /**
+     * "XboxSeriesX", "XboxSeriesS", "XboxOne" …
+     */
+    public var kind: String
+    /**
+     * "On", "ConnectedStandby", "Off", "Unknown"
+     */
+    public var power: String
+    /**
+     * asleep or off: woken before a stream
+     */
+    public var asleep: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * its server id
+         */id: String, name: String, 
+        /**
+         * "XboxSeriesX", "XboxSeriesS", "XboxOne" …
+         */kind: String, 
+        /**
+         * "On", "ConnectedStandby", "Off", "Unknown"
+         */power: String, 
+        /**
+         * asleep or off: woken before a stream
+         */asleep: Bool) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.power = power
+        self.asleep = asleep
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension XboxConsoleInfo: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxConsoleInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxConsoleInfo {
+        return
+            try XboxConsoleInfo(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterString.read(from: &buf), 
+                power: FfiConverterString.read(from: &buf), 
+                asleep: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: XboxConsoleInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.kind, into: &buf)
+        FfiConverterString.write(value.power, into: &buf)
+        FfiConverterBool.write(value.asleep, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxConsoleInfo_lift(_ buf: RustBuffer) throws -> XboxConsoleInfo {
+    return try FfiConverterTypeXboxConsoleInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxConsoleInfo_lower(_ value: XboxConsoleInfo) -> RustBuffer {
+    return FfiConverterTypeXboxConsoleInfo.lower(value)
+}
+
+
+/**
+ * A code for the player to type at `verification_uri` (microsoft.com/link) on any device.
+ */
+public struct XboxDeviceCode: Equatable, Hashable {
+    /**
+     * what `xbox_poll_code` asks with (not shown)
+     */
+    public var deviceCode: String
+    /**
+     * what the player types
+     */
+    public var userCode: String
+    public var verificationUri: String
+    /**
+     * seconds between asks (`XboxPoll::SlowDown`: 5 more)
+     */
+    public var intervalS: UInt32
+    /**
+     * seconds until the code expires
+     */
+    public var expiresInS: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * what `xbox_poll_code` asks with (not shown)
+         */deviceCode: String, 
+        /**
+         * what the player types
+         */userCode: String, verificationUri: String, 
+        /**
+         * seconds between asks (`XboxPoll::SlowDown`: 5 more)
+         */intervalS: UInt32, 
+        /**
+         * seconds until the code expires
+         */expiresInS: UInt32) {
+        self.deviceCode = deviceCode
+        self.userCode = userCode
+        self.verificationUri = verificationUri
+        self.intervalS = intervalS
+        self.expiresInS = expiresInS
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension XboxDeviceCode: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxDeviceCode: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxDeviceCode {
+        return
+            try XboxDeviceCode(
+                deviceCode: FfiConverterString.read(from: &buf), 
+                userCode: FfiConverterString.read(from: &buf), 
+                verificationUri: FfiConverterString.read(from: &buf), 
+                intervalS: FfiConverterUInt32.read(from: &buf), 
+                expiresInS: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: XboxDeviceCode, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.deviceCode, into: &buf)
+        FfiConverterString.write(value.userCode, into: &buf)
+        FfiConverterString.write(value.verificationUri, into: &buf)
+        FfiConverterUInt32.write(value.intervalS, into: &buf)
+        FfiConverterUInt32.write(value.expiresInS, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxDeviceCode_lift(_ buf: RustBuffer) throws -> XboxDeviceCode {
+    return try FfiConverterTypeXboxDeviceCode.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxDeviceCode_lower(_ value: XboxDeviceCode) -> RustBuffer {
+    return FfiConverterTypeXboxDeviceCode.lower(value)
+}
+
+
+/**
+ * One controller's state. Sticks −32767…32767 with up positive; triggers 0…65535; buttons as the
+ * console's (A 16, B 32, X 64, Y 128, up 256 …: the desktop's `input::buttons`).
+ */
+public struct XboxGamepad: Equatable, Hashable {
+    public var buttons: UInt16
+    public var lx: Int16
+    public var ly: Int16
+    public var rx: Int16
+    public var ry: Int16
+    public var lt: UInt16
+    public var rt: UInt16
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(buttons: UInt16, lx: Int16, ly: Int16, rx: Int16, ry: Int16, lt: UInt16, rt: UInt16) {
+        self.buttons = buttons
+        self.lx = lx
+        self.ly = ly
+        self.rx = rx
+        self.ry = ry
+        self.lt = lt
+        self.rt = rt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension XboxGamepad: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxGamepad: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxGamepad {
+        return
+            try XboxGamepad(
+                buttons: FfiConverterUInt16.read(from: &buf), 
+                lx: FfiConverterInt16.read(from: &buf), 
+                ly: FfiConverterInt16.read(from: &buf), 
+                rx: FfiConverterInt16.read(from: &buf), 
+                ry: FfiConverterInt16.read(from: &buf), 
+                lt: FfiConverterUInt16.read(from: &buf), 
+                rt: FfiConverterUInt16.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: XboxGamepad, into buf: inout [UInt8]) {
+        FfiConverterUInt16.write(value.buttons, into: &buf)
+        FfiConverterInt16.write(value.lx, into: &buf)
+        FfiConverterInt16.write(value.ly, into: &buf)
+        FfiConverterInt16.write(value.rx, into: &buf)
+        FfiConverterInt16.write(value.ry, into: &buf)
+        FfiConverterUInt16.write(value.lt, into: &buf)
+        FfiConverterUInt16.write(value.rt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxGamepad_lift(_ buf: RustBuffer) throws -> XboxGamepad {
+    return try FfiConverterTypeXboxGamepad.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxGamepad_lower(_ value: XboxGamepad) -> RustBuffer {
+    return FfiConverterTypeXboxGamepad.lower(value)
+}
+
+
 public 
 enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
@@ -2957,6 +4085,496 @@ public func FfiConverterTypePairError_lower(_ value: PairError) -> RustBuffer {
     return FfiConverterTypePairError.lower(value)
 }
 
+
+/**
+ * Why linking failed.
+ */
+
+public enum PsLinkFailureKind: Equatable, Hashable {
+    
+    /**
+     * the PS5 answered but refused the PIN (wrong, or an old one: it changes each time Link Device opens)
+     */
+    case wrongPin
+    /**
+     * no PSN account ID, or the PS5 refused it
+     */
+    case account
+    /**
+     * the PS5 isn't on its Link Device screen (closed, or timed out)
+     */
+    case screenClosed
+    /**
+     * no PS5 answered at that address (off, another network, a wrong address)
+     */
+    case notFound
+    /**
+     * something else (the log has it)
+     */
+    case other
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension PsLinkFailureKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePsLinkFailureKind: FfiConverterRustBuffer {
+    typealias SwiftType = PsLinkFailureKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PsLinkFailureKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .wrongPin
+        
+        case 2: return .account
+        
+        case 3: return .screenClosed
+        
+        case 4: return .notFound
+        
+        case 5: return .other
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: PsLinkFailureKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .wrongPin:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .account:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .screenClosed:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .notFound:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .other:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePsLinkFailureKind_lift(_ buf: RustBuffer) throws -> PsLinkFailureKind {
+    return try FfiConverterTypePsLinkFailureKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePsLinkFailureKind_lower(_ value: PsLinkFailureKind) -> RustBuffer {
+    return FfiConverterTypePsLinkFailureKind.lower(value)
+}
+
+
+
+/**
+ * What went wrong with Microsoft or the console.
+ */
+public 
+enum XboxError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
+
+    
+    
+    /**
+     * Microsoft no longer takes the saved sign-in: forget it, sign in again
+     */
+    case SignedOut
+    /**
+     * Remote Play refused the sign-in (401/403): sign in again
+     */
+    case SignInRefused
+    /**
+     * the chosen console isn't on the account's list any more: choose it again
+     */
+    case NotListed
+    /**
+     * the console didn't get ready to stream in time (off, not asleep)
+     */
+    case NotReady
+    /**
+     * the console refused the stream: what it comes down to, and its own text
+     */
+    case Refused(kind: XboxRefusal, detail: String?
+    )
+    /**
+     * stopped by the app (`XboxSession::stop`)
+     */
+    case Cancelled
+    /**
+     * anything else (the network, an unexpected answer): what went wrong, in English
+     */
+    case Failed(reason: String
+    )
+
+    
+
+    
+
+    
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+    
+}
+
+#if compiler(>=6)
+extension XboxError: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxError: FfiConverterRustBuffer {
+    typealias SwiftType = XboxError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .SignedOut
+        case 2: return .SignInRefused
+        case 3: return .NotListed
+        case 4: return .NotReady
+        case 5: return .Refused(
+            kind: try FfiConverterTypeXboxRefusal.read(from: &buf), 
+            detail: try FfiConverterOptionString.read(from: &buf)
+            )
+        case 6: return .Cancelled
+        case 7: return .Failed(
+            reason: try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: XboxError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case .SignedOut:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .SignInRefused:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .NotListed:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .NotReady:
+            writeInt(&buf, Int32(4))
+        
+        
+        case let .Refused(kind,detail):
+            writeInt(&buf, Int32(5))
+            FfiConverterTypeXboxRefusal.write(kind, into: &buf)
+            FfiConverterOptionString.write(detail, into: &buf)
+            
+        
+        case .Cancelled:
+            writeInt(&buf, Int32(6))
+        
+        
+        case let .Failed(reason):
+            writeInt(&buf, Int32(7))
+            FfiConverterString.write(reason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxError_lift(_ buf: RustBuffer) throws -> XboxError {
+    return try FfiConverterTypeXboxError.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxError_lower(_ value: XboxError) -> RustBuffer {
+    return FfiConverterTypeXboxError.lower(value)
+}
+
+
+/**
+ * What one ask for the code's sign-in said.
+ */
+
+public enum XboxPoll: Equatable, Hashable {
+    
+    /**
+     * not typed yet: ask again after the interval
+     */
+    case pending
+    /**
+     * ask less often (5 s more)
+     */
+    case slowDown
+    /**
+     * signed in: Microsoft's refresh token, for the app to keep (and give `XboxAccount`)
+     */
+    case done(refreshToken: String
+    )
+    /**
+     * expired, declined or refused: Microsoft's reason ("expired_token", "access_denied" …)
+     */
+    case failed(reason: String
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension XboxPoll: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxPoll: FfiConverterRustBuffer {
+    typealias SwiftType = XboxPoll
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxPoll {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .pending
+        
+        case 2: return .slowDown
+        
+        case 3: return .done(refreshToken: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 4: return .failed(reason: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: XboxPoll, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .pending:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .slowDown:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .done(refreshToken):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(refreshToken, into: &buf)
+            
+        
+        case let .failed(reason):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(reason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxPoll_lift(_ buf: RustBuffer) throws -> XboxPoll {
+    return try FfiConverterTypeXboxPoll.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxPoll_lower(_ value: XboxPoll) -> RustBuffer {
+    return FfiConverterTypeXboxPoll.lower(value)
+}
+
+
+
+/**
+ * What a console's refusal comes down to (the app words it in the player's language).
+ */
+
+public enum XboxRefusal: Equatable, Hashable {
+    
+    /**
+     * no reason the app knows: "The Xbox refused the stream." with the console's text
+     */
+    case other
+    /**
+     * Remote features are off in the Xbox's settings
+     */
+    case remoteFeaturesOff
+    /**
+     * the Xbox isn't connected to Xbox services (a restart helps)
+     */
+    case notRegistered
+    /**
+     * the Xbox's streaming helper stopped (a restart helps)
+     */
+    case streamingStopped
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension XboxRefusal: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxRefusal: FfiConverterRustBuffer {
+    typealias SwiftType = XboxRefusal
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxRefusal {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .other
+        
+        case 2: return .remoteFeaturesOff
+        
+        case 3: return .notRegistered
+        
+        case 4: return .streamingStopped
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: XboxRefusal, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .other:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .remoteFeaturesOff:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .notRegistered:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .streamingStopped:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxRefusal_lift(_ buf: RustBuffer) throws -> XboxRefusal {
+    return try FfiConverterTypeXboxRefusal.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxRefusal_lower(_ value: XboxRefusal) -> RustBuffer {
+    return FfiConverterTypeXboxRefusal.lower(value)
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
+    typealias SwiftType = UInt32?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt32.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt32.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionUInt64: FfiConverterRustBuffer {
+    typealias SwiftType = UInt64?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt64.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt64.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -3000,6 +4618,30 @@ fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterData.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypePsLinkedConsole: FfiConverterRustBuffer {
+    typealias SwiftType = PsLinkedConsole?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypePsLinkedConsole.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypePsLinkedConsole.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -3279,6 +4921,56 @@ fileprivate struct FfiConverterSequenceTypeUiLanguage: FfiConverterRustBuffer {
         return seq
     }
 }
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeXboxCandidate: FfiConverterRustBuffer {
+    typealias SwiftType = [XboxCandidate]
+
+    public static func write(_ value: [XboxCandidate], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeXboxCandidate.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [XboxCandidate] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [XboxCandidate]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeXboxCandidate.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeXboxConsoleInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [XboxConsoleInfo]
+
+    public static func write(_ value: [XboxConsoleInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeXboxConsoleInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [XboxConsoleInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [XboxConsoleInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeXboxConsoleInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
 /**
  * This core's version (the desktop app's version it matches).
  */
@@ -3296,6 +4988,138 @@ public func languages() -> [Language]  {
     return try!  FfiConverterSequenceTypeLanguage.lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_vi_translator_ffi_fn_func_languages(uniffiCallStatus
+    )
+})
+}
+/**
+ * A console kept as `ps_console_json` writes it; none if it's damaged.
+ */
+public func psConsoleFromJson(json: String) -> PsLinkedConsole?  {
+    return try!  FfiConverterOptionTypePsLinkedConsole.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_ps_console_from_json(
+        FfiConverterString.lower(json),uniffiCallStatus
+    )
+})
+}
+/**
+ * The console as the apps keep it (the desktop's ps5.json and Android's settings: base64 keys).
+ */
+public func psConsoleJson(console: PsLinkedConsole) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_ps_console_json(
+        FfiConverterTypePsLinkedConsole_lower(console),uniffiCallStatus
+    )
+})
+}
+/**
+ * The number a PS5 wakes up for (chiaki's wake-up call): its registration key, which is hex text.
+ */
+public func psCredential(registKey: Data) -> UInt64?  {
+    return try!  FfiConverterOptionUInt64.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_ps_credential(
+        FfiConverterData.lower(registKey),uniffiCallStatus
+    )
+})
+}
+/**
+ * Why linking failed, from chiaki's log lines of it (its only event for a failure is "failed").
+ */
+public func psLinkFailure(log: [String]) -> PsLinkFailureKind  {
+    return try!  FfiConverterTypePsLinkFailureKind_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_ps_link_failure(
+        FfiConverterSequenceString.lower(log),uniffiCallStatus
+    )
+})
+}
+/**
+ * The 8-digit PIN the PS5 shows to link, as typed ("1234 5678", "1234-5678", any script's digits);
+ * none if it isn't 8 digits.
+ */
+public func psPinOf(typed: String) -> UInt32?  {
+    return try!  FfiConverterOptionUInt32.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_ps_pin_of(
+        FfiConverterString.lower(typed),uniffiCallStatus
+    )
+})
+}
+/**
+ * Is this a PSN account ID (8 bytes in base64), typed or pasted?
+ */
+public func psValidAccountId(id: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_ps_valid_account_id(
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+/**
+ * The account for the code Sony's page sent back (two requests to Sony; the token is dropped).
+ */
+public func psnAccount(code: String)throws  -> PsnAccount  {
+    return try  FfiConverterTypePsnAccount_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_psn_account(
+        FfiConverterString.lower(code),uniffiCallStatus
+    )
+})
+}
+/**
+ * An account's number (decimal, as Sony's account pages show it) as the account ID (base64).
+ */
+public func psnAccountIdOf(userId: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_psn_account_id_of(
+        FfiConverterString.lower(userId),uniffiCallStatus
+    )
+})
+}
+/**
+ * The sign-in code in the address Sony's page (or a browser) ended on, if there is one.
+ */
+public func psnCodeIn(address: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_psn_code_in(
+        FfiConverterString.lower(address),uniffiCallStatus
+    )
+})
+}
+/**
+ * Is this the address Sony's page sends back to? (Never load it: take the code from it.)
+ */
+public func psnIsRedirect(address: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_psn_is_redirect(
+        FfiConverterString.lower(address),uniffiCallStatus
+    )
+})
+}
+/**
+ * Sony's sign-in page for Remote Play, to open in the app's web view (or a browser).
+ */
+public func psnLoginUrl() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_psn_login_url(uniffiCallStatus
+    )
+})
+}
+/**
+ * Why Sony's page sent back no code (its error_description or error; "no code").
+ */
+public func psnRefusalIn(address: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_psn_refusal_in(
+        FfiConverterString.lower(address),uniffiCallStatus
     )
 })
 }
@@ -3358,6 +5182,160 @@ public func uiPhrases(lang: String, platform: String) -> String  {
     )
 })
 }
+/**
+ * The control channel: allowed in (sent after the HandshakeAck).
+ */
+public func xboxAuthorizationRequest() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_authorization_request(uniffiCallStatus
+    )
+})
+}
+/**
+ * The input channel, when it opens: who this client is (no touch screen). `seq` counts the input
+ * packets from 0; `ms` is the time since the stream started.
+ */
+public func xboxClientMetadata(seq: UInt32, ms: Double) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_client_metadata(
+        FfiConverterUInt32.lower(seq),
+        FfiConverterDouble.lower(ms),uniffiCallStatus
+    )
+})
+}
+/**
+ * The control channel: controller `index` removed or added (the web player removes 0, then adds it
+ * half a second later).
+ */
+public func xboxGamepadChanged(index: UInt8, added: Bool) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_gamepad_changed(
+        FfiConverterUInt8.lower(index),
+        FfiConverterBool.lower(added),uniffiCallStatus
+    )
+})
+}
+/**
+ * The input channel: controller `index`'s state.
+ */
+public func xboxGamepadPacket(seq: UInt32, ms: Double, index: UInt8, pad: XboxGamepad) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_gamepad_packet(
+        FfiConverterUInt32.lower(seq),
+        FfiConverterDouble.lower(ms),
+        FfiConverterUInt8.lower(index),
+        FfiConverterTypeXboxGamepad_lower(pad),uniffiCallStatus
+    )
+})
+}
+/**
+ * The six messages for the message channel after the console's HandshakeAck, numbered from
+ * `first_cv` (the app's count goes on from `first_cv + 6`).
+ */
+public func xboxGreetings(installId: String, firstCv: UInt32) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_greetings(
+        FfiConverterString.lower(installId),
+        FfiConverterUInt32.lower(firstCv),uniffiCallStatus
+    )
+})
+}
+/**
+ * The message channel's greeting when it opens (`cv`: the message's number, from 1).
+ */
+public func xboxHandshake(cv: UInt32) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_handshake(
+        FfiConverterUInt32.lower(cv),uniffiCallStatus
+    )
+})
+}
+/**
+ * Is this message (on the message channel) the console's HandshakeAck?
+ */
+public func xboxIsHandshakeAck(text: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_is_handshake_ack(
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+/**
+ * The control channel: a whole picture, please.
+ */
+public func xboxKeyframeRequest() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_keyframe_request(uniffiCallStatus
+    )
+})
+}
+/**
+ * The input channel's sign of life (every 10 s): one frame's made-up timings. `epoch_ms`: the Unix
+ * time in ms (its low 32 bits).
+ */
+public func xboxMetadata(seq: UInt32, ms: Double, epochMs: UInt32) -> Data  {
+    return try!  FfiConverterData.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_metadata(
+        FfiConverterUInt32.lower(seq),
+        FfiConverterDouble.lower(ms),
+        FfiConverterUInt32.lower(epochMs),uniffiCallStatus
+    )
+})
+}
+/**
+ * Has the player signed in with the code yet? One ask: the app waits `interval_s` between asks,
+ * and stops at `expires_in_s`.
+ */
+public func xboxPollCode(deviceCode: String)throws  -> XboxPoll  {
+    return try  FfiConverterTypeXboxPoll_lift(try rustCallWithError(FfiConverterTypeXboxError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_poll_code(
+        FfiConverterString.lower(deviceCode),uniffiCallStatus
+    )
+})
+}
+/**
+ * What a console's error text (a session's "Failed" state) comes down to.
+ */
+public func xboxRefusal(detail: String?) -> XboxRefusal  {
+    return try!  FfiConverterTypeXboxRefusal_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_refusal(
+        FfiConverterOptionString.lower(detail),uniffiCallStatus
+    )
+})
+}
+/**
+ * A new code for the player to type.
+ */
+public func xboxRequestCode()throws  -> XboxDeviceCode  {
+    return try  FfiConverterTypeXboxDeviceCode_lift(try rustCallWithError(FfiConverterTypeXboxError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_request_code(uniffiCallStatus
+    )
+})
+}
+/**
+ * The offer as the console takes it: its sound asked for in stereo, as the web player does (set
+ * this as the peer's local description, and send it).
+ */
+public func xboxStereo(sdp: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_xbox_stereo(
+        FfiConverterString.lower(sdp),uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -3380,6 +5358,42 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vi_translator_ffi_checksum_func_languages() != 48246) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vi_translator_ffi_checksum_func_ps_console_from_json() != 58671) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_ps_console_json() != 11706) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_ps_credential() != 37303) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_ps_link_failure() != 9787) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_ps_pin_of() != 24684) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_ps_valid_account_id() != 17775) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_psn_account() != 44731) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_psn_account_id_of() != 19950) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_psn_code_in() != 32984) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_psn_is_redirect() != 56135) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_psn_login_url() != 25239) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_psn_refusal_in() != 4647) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vi_translator_ffi_checksum_func_settings_schema() != 29693) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3393,6 +5407,45 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_func_ui_phrases() != 56010) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_authorization_request() != 41989) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_client_metadata() != 55708) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_gamepad_changed() != 3337) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_gamepad_packet() != 55826) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_greetings() != 39165) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_handshake() != 35951) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_is_handshake_ack() != 42466) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_keyframe_request() != 4805) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_metadata() != 22133) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_poll_code() != 14357) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_refusal() != 1887) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_request_code() != 51691) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_xbox_stereo() != 26705) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_method_engine_config_json() != 56986) {
@@ -3503,12 +5556,46 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vi_translator_ffi_checksum_method_textrecognizer_max_dimension() != 38946) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxaccount_consoles() != 48822) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxaccount_gamertag() != 36970) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxaccount_wake() != 7163) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxsession_exchange_ice() != 22346) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxsession_exchange_sdp() != 19367) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxsession_keep_alive() != 17879) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxsession_prepare() != 51429) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxsession_stop() != 18224) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxtokenlistener_on_refresh_token() != 51233) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vi_translator_ffi_checksum_constructor_engine_new() != 26140) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_constructor_xboxaccount_new() != 17374) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_constructor_xboxsession_new() != 62021) {
         return InitializationResult.apiChecksumMismatch
     }
 
     uniffiCallbackInitEngineListener()
     uniffiCallbackInitTextRecognizer()
+    uniffiCallbackInitXboxTokenListener()
     return InitializationResult.ok
 }()
 
