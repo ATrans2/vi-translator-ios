@@ -507,7 +507,7 @@ struct PagesPanel: View {
         if !setting.isEmpty { return cfg.bool(setting, true) }
         let areas = Self.strings(g, "areas")
         if !areas.isEmpty { return cfg.areaList().contains(where: { areas.contains(Cfg.s($0, "id")) && Cfg.b($0, "enabled", true) }) }
-        return Self.strings(g, "pages").contains(where: optionOn)
+        return Self.strings(g, "pages").contains(where: { optionOn($0) })
     }
 
     /** what it stands for on or off */
