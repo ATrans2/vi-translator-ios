@@ -47,6 +47,8 @@ final class AppModel: ObservableObject {
     @Published var askPin: Bool?
     /** the PS5 says it can't stream what it shows now (a screen or game that blocks Remote Play) */
     @Published var psCantDisplay = false
+    /** the Xbox's stream paused while the console shows Home (so the game keeps HDR and Atmos on the TV) */
+    @Published var xboxHome = false
     /** the Xbox player, open to play and translate, or only to sign in (Setup) */
     @Published var xbox: XboxMode?
     /** the TVs connected to this phone (Show on): while there are any, the screens say to keep the app open */
@@ -70,6 +72,9 @@ final class AppModel: ObservableObject {
     private(set) var reader: Reader?
     private var stream: PsStream?
     private var xstream: XboxStream?
+    /** asks the Xbox which app is in front while translating from it (the shared core decides) */
+    private var homeWatch: XboxHomeWatch?
+    private var xboxFocus: String?
     /** the console's stream running now (the PS5's or the Xbox's) */
     private var live: GameStream? { stream ?? xstream }
     /** the source started again on return from the background */
@@ -252,6 +257,7 @@ final class AppModel: ObservableObject {
         case .connecting: return source == .xboxStream || (source == nil && Prefs.console == "xbox") ? L("Connecting to the Xbox…") : L("Connecting to the PS5…")
         case .reading:
             if psCantDisplay { return L("The PS5 is showing something Remote Play can't stream") }
+            if xboxHome { return L("Paused while the Xbox shows Home (so the game keeps HDR and Atmos)") }
             return coreStatus ?? L("Translating")
         case .ended: return L("Stopped") + (detail.map { " (\($0))" } ?? "")
         case .failed: return L("Stopped: {reason}", ("reason", detail ?? ""))
@@ -386,6 +392,11 @@ final class AppModel: ObservableObject {
             set(.failed, L("Sign in to Microsoft and choose your Xbox in Setup first."))
             return
         }
+        startXboxStream(console, r)
+        watchHome(console, r)
+    }
+
+    private func startXboxStream(_ console: XboxConsole, _ r: Reader) {
         let st = XboxStream(console: console, resolution: Prefs.xboxResolution, reader: r, sound: Prefs.screenOff)
         st.onState = { [weak self] s, d in
             guard let self, self.xstream === st else { return }
@@ -404,6 +415,46 @@ final class AppModel: ObservableObject {
         }
         xstream = st
         st.start()
+    }
+
+    /**
+     * A game that starts or comes back from the Xbox's Home while Remote Play is connected plays
+     * without HDR and Dolby Atmos, on the TV too. So the console is asked which app is in front: on
+     * Home the stream ends (the translation stays on, paused), and it starts again a few seconds after
+     * a game is back (the shared core's XboxHomeWatch decides).
+     */
+    private func watchHome(_ console: XboxConsole, _ r: Reader) {
+        guard let w = try? XboxHomeWatch(account: XboxAuth.account(), consoleId: console.serverId) else { return }
+        homeWatch = w
+        let q = DispatchQueue(label: "xbox-home")
+        func next(after ms: UInt32) {
+            q.asyncAfter(deadline: .now() + .milliseconds(Int(ms))) {
+                let c = w.check()
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.homeWatch === w, self.source == .xboxStream, let reader = self.reader, reader === r else { return }
+                    if c.focus != self.xboxFocus {
+                        self.xboxFocus = c.focus
+                        NSLog("Xbox in front: %@", c.focus ?? "?")
+                    }
+                    switch c.action {
+                    case .pause:
+                        self.xstream?.stop()
+                        self.xstream = nil
+                        self.xboxHome = true
+                        if self.state != .reading { self.set(.reading, nil) }
+                    case .resume:
+                        if self.xstream == nil {
+                            self.xboxHome = false
+                            self.startXboxStream(console, r)
+                        }
+                    case .keep:
+                        break
+                    }
+                    next(after: c.nextMs)
+                }
+            }
+        }
+        next(after: 0)
     }
 
     /** The capture card (an iPad with USB-C): read as soon as it gives frames. */
@@ -473,6 +524,9 @@ final class AppModel: ObservableObject {
         demo = nil
         stream?.stop()
         stream = nil
+        homeWatch = nil
+        xboxFocus = nil
+        xboxHome = false
         xstream?.stop()
         xstream = nil
         card?.stop()
