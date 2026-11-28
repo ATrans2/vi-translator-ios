@@ -2126,6 +2126,180 @@ public func FfiConverterTypeXboxAccount_lower(_ value: XboxAccount) -> UInt64 {
 
 
 /**
+ * The stream paused while the Xbox shows Home, so games keep HDR and Dolby Atmos on the TV (a game
+ * that comes back from Home with a Remote Play client connected plays without them). While the
+ * translation is on (streaming or paused), the app calls `check` again after each `next_ms`, ends
+ * its stream on `Pause` and starts it again on `Resume`; `resumed` when it restarts the stream
+ * itself.
+ */
+public protocol XboxHomeWatchProtocol: AnyObject, Sendable {
+    
+    /**
+     * Asks the console which app is in front (blocking: up to 20 s) and decides.
+     */
+    func check()  -> XboxHomeCheck
+    
+    func paused()  -> Bool
+    
+    /**
+     * The stream was started again by the app itself (not on `Resume`).
+     */
+    func resumed() 
+    
+}
+/**
+ * The stream paused while the Xbox shows Home, so games keep HDR and Dolby Atmos on the TV (a game
+ * that comes back from Home with a Remote Play client connected plays without them). While the
+ * translation is on (streaming or paused), the app calls `check` again after each `next_ms`, ends
+ * its stream on `Pause` and starts it again on `Resume`; `resumed` when it restarts the stream
+ * itself.
+ */
+open class XboxHomeWatch: XboxHomeWatchProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_vi_translator_ffi_fn_clone_xboxhomewatch(self.handle, $0) }
+    }
+public convenience init(account: XboxAccount, consoleId: String) {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_constructor_xboxhomewatch_new(
+        FfiConverterTypeXboxAccount_lower(account),
+        FfiConverterString.lower(consoleId),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_vi_translator_ffi_fn_free_xboxhomewatch(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Asks the console which app is in front (blocking: up to 20 s) and decides.
+     */
+open func check() -> XboxHomeCheck  {
+    return try!  FfiConverterTypeXboxHomeCheck_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxhomewatch_check(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func paused() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxhomewatch_paused(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The stream was started again by the app itself (not on `Resume`).
+     */
+open func resumed()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_xboxhomewatch_resumed(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxHomeWatch: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = XboxHomeWatch
+
+    public static func lift(_ handle: UInt64) throws -> XboxHomeWatch {
+        return XboxHomeWatch(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: XboxHomeWatch) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxHomeWatch {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: XboxHomeWatch, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxHomeWatch_lift(_ handle: UInt64) throws -> XboxHomeWatch {
+    return try FfiConverterTypeXboxHomeWatch.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxHomeWatch_lower(_ value: XboxHomeWatch) -> UInt64 {
+    return FfiConverterTypeXboxHomeWatch.lower(value)
+}
+
+
+
+
+
+
+/**
  * One console's stream session on Microsoft's servers, while the app's peer connects and plays.
  * `stop` ends it (and a `prepare` still waiting).
  */
@@ -3904,6 +4078,89 @@ public func FfiConverterTypeXboxGamepad_lower(_ value: XboxGamepad) -> RustBuffe
 }
 
 
+/**
+ * After a check: what to do, and when to check next.
+ */
+public struct XboxHomeCheck: Equatable, Hashable {
+    public var action: XboxHomeAction
+    /**
+     * paused now
+     */
+    public var paused: Bool
+    /**
+     * the console's app in front at the last check that answered (for the log)
+     */
+    public var focus: String?
+    /**
+     * milliseconds until the next check
+     */
+    public var nextMs: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(action: XboxHomeAction, 
+        /**
+         * paused now
+         */paused: Bool, 
+        /**
+         * the console's app in front at the last check that answered (for the log)
+         */focus: String?, 
+        /**
+         * milliseconds until the next check
+         */nextMs: UInt32) {
+        self.action = action
+        self.paused = paused
+        self.focus = focus
+        self.nextMs = nextMs
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension XboxHomeCheck: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxHomeCheck: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxHomeCheck {
+        return
+            try XboxHomeCheck(
+                action: FfiConverterTypeXboxHomeAction.read(from: &buf), 
+                paused: FfiConverterBool.read(from: &buf), 
+                focus: FfiConverterOptionString.read(from: &buf), 
+                nextMs: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: XboxHomeCheck, into buf: inout [UInt8]) {
+        FfiConverterTypeXboxHomeAction.write(value.action, into: &buf)
+        FfiConverterBool.write(value.paused, into: &buf)
+        FfiConverterOptionString.write(value.focus, into: &buf)
+        FfiConverterUInt32.write(value.nextMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxHomeCheck_lift(_ buf: RustBuffer) throws -> XboxHomeCheck {
+    return try FfiConverterTypeXboxHomeCheck.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxHomeCheck_lower(_ value: XboxHomeCheck) -> RustBuffer {
+    return FfiConverterTypeXboxHomeCheck.lower(value)
+}
+
+
 public 
 enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
@@ -4330,6 +4587,91 @@ public func FfiConverterTypeXboxError_lift(_ buf: RustBuffer) throws -> XboxErro
 public func FfiConverterTypeXboxError_lower(_ value: XboxError) -> RustBuffer {
     return FfiConverterTypeXboxError.lower(value)
 }
+
+
+/**
+ * What the app does with its stream after a check of the console's app in front.
+ */
+
+public enum XboxHomeAction: Equatable, Hashable {
+    
+    /**
+     * nothing changes
+     */
+    case keep
+    /**
+     * end the stream (the console shows Home): the translation stays on, paused
+     */
+    case pause
+    /**
+     * start the stream again (a game is back in front)
+     */
+    case resume
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension XboxHomeAction: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeXboxHomeAction: FfiConverterRustBuffer {
+    typealias SwiftType = XboxHomeAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> XboxHomeAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .keep
+        
+        case 2: return .pause
+        
+        case 3: return .resume
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: XboxHomeAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .keep:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .pause:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .resume:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxHomeAction_lift(_ buf: RustBuffer) throws -> XboxHomeAction {
+    return try FfiConverterTypeXboxHomeAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeXboxHomeAction_lower(_ value: XboxHomeAction) -> RustBuffer {
+    return FfiConverterTypeXboxHomeAction.lower(value)
+}
+
 
 
 /**
@@ -5565,6 +5907,15 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vi_translator_ffi_checksum_method_xboxaccount_wake() != 7163) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxhomewatch_check() != 14407) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxhomewatch_paused() != 25837) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_xboxhomewatch_resumed() != 21476) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vi_translator_ffi_checksum_method_xboxsession_exchange_ice() != 22346) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -5587,6 +5938,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_constructor_xboxaccount_new() != 17374) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_constructor_xboxhomewatch_new() != 31429) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_constructor_xboxsession_new() != 62021) {
