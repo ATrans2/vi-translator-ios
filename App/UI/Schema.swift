@@ -126,8 +126,8 @@ struct NotesInput: View {
     @State private var text: String?
 
     var body: some View {
-        TextField("", text: Binding(get: { text ?? value }, set: {
-            let t = maxLen.map { n in String($0.prefix(n)) } ?? $0
+        TextField("", text: Binding(get: { text ?? value }, set: { typed in
+            let t = maxLen.map { n in String(typed.prefix(n)) } ?? typed
             text = t
             changed(t)
         }), axis: .vertical)
