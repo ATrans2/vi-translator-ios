@@ -32,6 +32,16 @@ struct StreamOpts {
     /** the PS5's frames a second before the setting existed (the app asked for 30) */
     static let iosFps = 30
 
+    /**
+     * The core's stream_fps default is 60, but this app asked the PS5 for 30 before the setting: once,
+     * on the first run with it, the settings get 30 (the player can choose 60 from then on). Main thread.
+     */
+    static func migrateFps(_ cfg: Cfg) {
+        guard !UserDefaults.standard.bool(forKey: "stream_fps_moved") else { return }
+        UserDefaults.standard.set(true, forKey: "stream_fps_moved")
+        cfg.put("stream_fps", iosFps)
+    }
+
     /** (main thread) */
     static func current(_ cfg: Cfg) -> StreamOpts {
         var o = StreamOpts()
@@ -40,7 +50,7 @@ struct StreamOpts {
         o.readFps = max(0, min(60, Int(cfg.num("stream_read_fps"))))
         o.hardware = cfg.str("stream_decoder", "hardware") != "software"
         o.h265 = cfg.str("stream_codec", "h264") == "h265"
-        // (not set: the app's own default, 30)
+        // (not set: the app's own default, 30; see migrateFps)
         if let n = cfg.value("stream_fps") as? NSNumber {
             o.fps = n.intValue >= 60 ? 60 : 30
         }
@@ -56,92 +66,24 @@ struct StreamOpts {
 }
 
 /**
- * The stream line's numbers (stream_stats), counted on the stream's threads and read once a second
- * on the main thread.
+ * The stream line (stream_stats): the core's StreamMeter counts on the stream's threads, and its
+ * line (streamStatsLine) is the same in every app and language.
  */
-final class StreamStats: @unchecked Sendable {
-    private let lock = NSLock()
-    private var received = 0
-    private var decoded = 0
-    private var lost = 0
-    private var bad = 0
-    private var bytes = 0
-    private var decodeMs = 0.0
-    private var timed = 0
-    private var width = 0
-    private var height = 0
-    private var codec: String
-    private var last: (t: TimeInterval, received: Int, decoded: Int, shown: Int, bytes: Int)?
-
-    init(codec: String) {
-        self.codec = codec
+extension StreamMeter {
+    /** A meter for a stream of [codec] ("H.264", "H.265"), decoded by VideoToolbox. */
+    static func forStream(codec: String) -> StreamMeter {
+        let m = StreamMeter()
+        m.setNames(codec: codec, decoder: "VideoToolbox")
+        return m
     }
 
-    /** A frame from the console, before decoding. */
-    func receivedFrame(bytes n: Int) {
-        lock.lock()
-        received += 1
-        bytes += n
-        lock.unlock()
+    /** A picture decoded [seconds] after it went to the decoder. */
+    func decoded(seconds: Double, _ buffer: CVPixelBuffer) {
+        decoded(micros: UInt64(max(0, seconds * 1_000_000)), width: UInt32(CVPixelBufferGetWidth(buffer)), height: UInt32(CVPixelBufferGetHeight(buffer)))
     }
 
-    /** A decoded frame, [ms] after it went to the decoder. */
-    func decodedFrame(ms: Double, _ buffer: CVPixelBuffer) {
-        let w = CVPixelBufferGetWidth(buffer), h = CVPixelBufferGetHeight(buffer)
-        lock.lock()
-        decoded += 1
-        decodeMs += ms
-        timed += 1
-        width = w
-        height = h
-        lock.unlock()
-    }
-
-    /** A frame decoded on the CPU (the app in the background): no time, no GPU buffer. */
-    func decodedOnCpu() {
-        lock.lock()
-        decoded += 1
-        lock.unlock()
-    }
-
-    func lostFrames(_ n: Int) {
-        guard n > 0 else { return }
-        lock.lock()
-        lost += n
-        lock.unlock()
-    }
-
-    /** a frame the decoder refused */
-    func badFrame() {
-        lock.lock()
-        bad += 1
-        lock.unlock()
-    }
-
-    /** The line, from the counts since the last one ([shown]: the preview's pictures so far). Main thread, once a second. */
-    func line(shown: Int) -> String {
-        let now = ProcessInfo.processInfo.systemUptime
-        lock.lock()
-        let cur = (t: now, received: received, decoded: decoded, shown: shown, bytes: bytes)
-        let ms = timed > 0 ? decodeMs / Double(timed) : 0
-        decodeMs = 0
-        timed = 0
-        let (lostN, badN, w, h, c) = (lost, bad, width, height, codec)
-        let prev = last
-        last = cur
-        lock.unlock()
-        guard let prev, cur.t - prev.t > 0.2 else { return "" }
-        let dt = cur.t - prev.t
-        func rate(_ a: Int, _ b: Int) -> Int { Int((Double(max(0, a - b)) / dt).rounded()) }
-        let mbps = Double(max(0, cur.bytes - prev.bytes)) * 8 / dt / 1_000_000
-        var s = "\(rate(cur.received, prev.received))/\(rate(cur.decoded, prev.decoded))/\(rate(cur.shown, prev.shown)) fps"
-        s += " · " + String(format: "%.1f ms", ms)
-        s += " · \(lostN)/\(badN)"
-        s += " · " + String(format: "%.1f Mb/s", mbps)
-        if w > 0 { s += " · \(w)x\(h)" }
-        s += " · " + c
-        return s
-    }
+    /** The line over the preview: the rates since the last one (about once a second). */
+    func line() -> String { streamStatsLine(stats: snapshot()) }
 }
 
 /**

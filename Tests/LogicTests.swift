@@ -11,6 +11,50 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(units.map { Array($0) }, [[0x67, 1, 2], [0x68, 3], [0x65, 9, 9, 9]])
     }
 
+    func testNalRangesMatchTheUnits() {
+        let b: [UInt8] = [0, 0, 0, 1, 0x40, 1, 0, 0, 1, 0x42, 3, 0, 0, 0, 1, 0x44, 7, 0, 0, 1, 0x26, 9, 9]
+        b.withUnsafeBufferPointer { p in
+            XCTAssertEqual(H264Decoder.nalRanges(p).map { Array(p[$0]) }, H264Decoder.nalUnits(p).map { Array($0) })
+            XCTAssertEqual(H264Decoder.nalRanges(p).count, 4)
+        }
+    }
+
+    /** Nothing set: the Streaming settings are how the app streamed before them. */
+    func testStreamOptionsDefaultToTheOldStream() {
+        let o = StreamOpts.current(Cfg(core: nil))
+        XCTAssertFalse(o.stats)
+        XCTAssertFalse(o.threaded)
+        XCTAssertEqual(o.readFps, 0)
+        XCTAssertTrue(o.hardware)
+        XCTAssertFalse(o.h265)
+        XCTAssertEqual(o.fps, 30)
+        XCTAssertEqual(o.bitrateKbps, 0)
+        XCTAssertFalse(o.fastRecovery)
+    }
+
+    func testLatestFrameKeepsOnlyTheNewest() {
+        var seen = 0
+        let done = expectation(description: "drained")
+        let gate = DispatchSemaphore(value: 0)
+        let slot = LatestFrame(label: "test") { _ in
+            if seen == 0 { gate.wait() }
+            seen += 1
+            if seen == 2 { done.fulfill() }
+        }
+        var pb: CVPixelBuffer?
+        CVPixelBufferCreate(nil, 16, 16, kCVPixelFormatType_32BGRA, nil, &pb)
+        guard let b = pb else { return XCTFail("no buffer") }
+        slot.put(b)
+        // (the worker holds the first: of the next three, only the last is taken)
+        Thread.sleep(forTimeInterval: 0.1)
+        slot.put(b)
+        slot.put(b)
+        slot.put(b)
+        gate.signal()
+        wait(for: [done], timeout: 5)
+        XCTAssertEqual(slot.dropped, 2)
+    }
+
     func testAccountIdIsEightBytesLittleEndian() {
         // 0x0102030405060708
         let id = Psn.accountIdOf("72623859790382856")

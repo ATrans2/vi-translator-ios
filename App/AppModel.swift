@@ -133,6 +133,7 @@ final class AppModel: ObservableObject {
             do { try core?.startServer() } catch { NSLog("the TV page couldn't start: \(error)") }
             DispatchQueue.main.async { [self] in
                 cfg.set(json)
+                StreamOpts.migrateFps(cfg)
                 // the interface language and the theme are the desktop's settings; the phone's language picks the first
                 var lang = cfg.str("ui_lang")
                 if lang.isEmpty {
@@ -240,7 +241,7 @@ final class AppModel: ObservableObject {
             picture.stats = ""
         }
         // Streaming › stream line: what the console's stream does, once a second
-        let line = state == .reading ? (stream?.stats ?? xstream?.stats)?.line(shown: VideoOut.shared.shown) ?? "" : ""
+        let line = state == .reading ? (stream?.stats ?? xstream?.stats)?.line() ?? "" : ""
         if picture.streamLine != line { picture.streamLine = line }
         let s: String
         if let snd = live?.sound, state == .reading {
@@ -356,6 +357,7 @@ final class AppModel: ObservableObject {
         let opts = StreamOpts.current(cfg)
         r.maxFps = opts.readFps
         let st = PsStream(console: console, reader: r, opts: opts)
+        VideoOut.shared.meter = st.stats
         st.onState = { [weak self] s, d in
             guard let self, self.stream === st else { return }
             switch s {
@@ -407,6 +409,7 @@ final class AppModel: ObservableObject {
         let opts = StreamOpts.current(cfg)
         r.maxFps = opts.readFps
         let st = XboxStream(console: console, resolution: Prefs.xboxResolution, reader: r, sound: Prefs.screenOff, opts: opts)
+        VideoOut.shared.meter = st.stats
         st.onState = { [weak self] s, d in
             guard let self, self.xstream === st else { return }
             switch s {

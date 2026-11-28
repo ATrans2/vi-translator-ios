@@ -32,7 +32,7 @@ final class H264Decoder {
     /** a frame refused after decode() returned (with [asynchronous]): the stream asks for a key frame */
     var onError: (() -> Void)?
     /** the stream line's numbers (Streaming › stream line) */
-    var stats: StreamStats?
+    var stats: StreamMeter?
 
     /** decoded frames, and frames the decoder refused */
     private(set) var frames = 0
@@ -190,12 +190,12 @@ final class H264Decoder {
             guard let self else { return }
             if status == noErr, let image {
                 self.frames += 1
-                stats?.decodedFrame(ms: (ProcessInfo.processInfo.systemUptime - start) * 1000, image)
+                stats?.decoded(seconds: ProcessInfo.processInfo.systemUptime - start, image)
                 self.decoded(image)
             } else {
                 ok = false
                 self.errors += 1
-                stats?.badFrame()
+                stats?.bad()
                 if later { self.onError?() }
             }
         }

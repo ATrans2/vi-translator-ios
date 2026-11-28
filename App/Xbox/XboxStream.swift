@@ -69,7 +69,7 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
     var frames: Int { video.frames }
 
     /** the stream line's numbers (nil without Streaming › stream line) */
-    var stats: StreamStats? { video.stats }
+    var stats: StreamMeter? { video.stats }
 
     init(console: XboxConsole, resolution: Int, reader: Reader, sound: Bool, opts: StreamOpts) {
         self.console = console
@@ -450,7 +450,7 @@ final class XboxVideo: @unchecked Sendable {
     var firstFrame: (() -> Void)?
     /** the Streaming settings it started with */
     let opts: StreamOpts
-    let stats: StreamStats?
+    let stats: StreamMeter?
     /** (Streaming › fast recovery) a frame was lost or refused: ask the console for a key frame */
     var needKeyframe: (() -> Void)?
     /** (Streaming › threaded) the decoded frames' way to the preview and the reading */
@@ -468,7 +468,7 @@ final class XboxVideo: @unchecked Sendable {
     init(reader: Reader, opts: StreamOpts) {
         self.reader = reader
         self.opts = opts
-        stats = opts.stats ? StreamStats(codec: "H.264") : nil
+        stats = opts.stats ? StreamMeter.forStream(codec: "H.264") : nil
         if opts.threaded {
             slot = LatestFrame(label: "xbox-frames") { [weak self] buffer in self?.deliver(buffer) }
         }
@@ -602,8 +602,8 @@ final class XboxDecoder: NSObject, RTCVideoDecoder, @unchecked Sendable {
         rtp = encodedImage.timeStamp
         renderMs = renderTimeMs
         if let stats = video.stats {
-            stats.receivedFrame(bytes: data.count)
-            if missingFrames { stats.lostFrames(1) }
+            stats.received(bytes: UInt64(data.count))
+            if missingFrames { stats.lost(count: 1) }
         }
         if missingFrames { video.needKeyframe?() }
         let ok: Bool = data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Bool in
@@ -612,8 +612,9 @@ final class XboxDecoder: NSObject, RTCVideoDecoder, @unchecked Sendable {
             if video.cpu {
                 if cpuDecoder == nil { cpuDecoder = vit_sw_decoder_new() }
                 guard let d = cpuDecoder else { return true }
+                let t0 = ProcessInfo.processInfo.systemUptime
                 if vit_sw_decode(d, base, p.count) {
-                    video.stats?.decodedOnCpu()
+                    if let stats = video.stats { CpuFrame.count(stats, d, since: t0) }
                     video.reader?.offer(CpuFrame(decoder: d))
                     video.decoded()
                     return true

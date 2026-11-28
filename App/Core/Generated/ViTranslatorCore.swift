@@ -1692,6 +1692,248 @@ public func FfiConverterTypeEngineListener_lower(_ value: EngineListener) -> UIn
 
 
 /**
+ * The counts behind `StreamStats`, told by the app's stream code as it goes (any thread; each call
+ * is a few atomic adds).
+ */
+public protocol StreamMeterProtocol: AnyObject, Sendable {
+    
+    /**
+     * The decoder couldn't read a picture.
+     */
+    func bad() 
+    
+    /**
+     * The decoder made a `width` × `height` picture in `micros`.
+     */
+    func decoded(micros: UInt64, width: UInt32, height: UInt32) 
+    
+    /**
+     * `count` pictures were lost on the way.
+     */
+    func lost(count: UInt64) 
+    
+    /**
+     * An encoded picture of `bytes` arrived.
+     */
+    func received(bytes: UInt64) 
+    
+    /**
+     * The codec ("H.264", "H.265") and the decoder in use, as the line names them.
+     */
+    func setNames(codec: String, decoder: String) 
+    
+    /**
+     * A picture went on to the preview.
+     */
+    func shown() 
+    
+    /**
+     * The rates since the last snapshot and the totals (take one about once a second).
+     */
+    func snapshot()  -> StreamStats
+    
+}
+/**
+ * The counts behind `StreamStats`, told by the app's stream code as it goes (any thread; each call
+ * is a few atomic adds).
+ */
+open class StreamMeter: StreamMeterProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_vi_translator_ffi_fn_clone_streammeter(self.handle, $0) }
+    }
+public convenience init() {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_constructor_streammeter_new(uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_vi_translator_ffi_fn_free_streammeter(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * The decoder couldn't read a picture.
+     */
+open func bad()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_streammeter_bad(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The decoder made a `width` × `height` picture in `micros`.
+     */
+open func decoded(micros: UInt64, width: UInt32, height: UInt32)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_streammeter_decoded(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(micros),
+        FfiConverterUInt32.lower(width),
+        FfiConverterUInt32.lower(height),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * `count` pictures were lost on the way.
+     */
+open func lost(count: UInt64)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_streammeter_lost(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(count),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * An encoded picture of `bytes` arrived.
+     */
+open func received(bytes: UInt64)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_streammeter_received(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(bytes),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The codec ("H.264", "H.265") and the decoder in use, as the line names them.
+     */
+open func setNames(codec: String, decoder: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_streammeter_set_names(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(codec),
+        FfiConverterString.lower(decoder),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * A picture went on to the preview.
+     */
+open func shown()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_streammeter_shown(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The rates since the last snapshot and the totals (take one about once a second).
+     */
+open func snapshot() -> StreamStats  {
+    return try!  FfiConverterTypeStreamStats_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_streammeter_snapshot(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStreamMeter: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = StreamMeter
+
+    public static func lift(_ handle: UInt64) throws -> StreamMeter {
+        return StreamMeter(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: StreamMeter) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StreamMeter {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: StreamMeter, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStreamMeter_lift(_ handle: UInt64) throws -> StreamMeter {
+    return try FfiConverterTypeStreamMeter.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStreamMeter_lower(_ value: StreamMeter) -> UInt64 {
+    return FfiConverterTypeStreamMeter.lower(value)
+}
+
+
+
+
+
+
+/**
  * The app's text recognizer (ML Kit, Apple Vision): the words in a picture of dark text on a light
  * background, BGRA (4 bytes per pixel, rows `width * 4` bytes; grey, so the channel order doesn't
  * matter). Called from the engine's reading thread, several times per area and frame (the core
@@ -3487,6 +3729,135 @@ public func FfiConverterTypeRecentLine_lift(_ buf: RustBuffer) throws -> RecentL
 #endif
 public func FfiConverterTypeRecentLine_lower(_ value: RecentLine) -> RustBuffer {
     return FfiConverterTypeRecentLine.lower(value)
+}
+
+
+/**
+ * The stream over the last stretch of time (rates) and since it started (totals).
+ */
+public struct StreamStats: Equatable, Hashable {
+    /**
+     * pictures per second as they arrived, as the decoder made them, as they went to the preview
+     */
+    public var fpsReceived: Double
+    public var fpsDecoded: Double
+    public var fpsShown: Double
+    /**
+     * the decoder's average time per picture (ms)
+     */
+    public var decodeMs: Double
+    /**
+     * pictures lost on the way and pictures the decoder couldn't read, since the start
+     */
+    public var lost: UInt64
+    public var bad: UInt64
+    /**
+     * what arrived, in kbit/s
+     */
+    public var kbps: Double
+    public var width: UInt32
+    public var height: UInt32
+    /**
+     * "H.264" | "H.265"
+     */
+    public var codec: String
+    /**
+     * the decoder in use ("MediaCodec", "VideoToolbox" …)
+     */
+    public var decoder: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * pictures per second as they arrived, as the decoder made them, as they went to the preview
+         */fpsReceived: Double, fpsDecoded: Double, fpsShown: Double, 
+        /**
+         * the decoder's average time per picture (ms)
+         */decodeMs: Double, 
+        /**
+         * pictures lost on the way and pictures the decoder couldn't read, since the start
+         */lost: UInt64, bad: UInt64, 
+        /**
+         * what arrived, in kbit/s
+         */kbps: Double, width: UInt32, height: UInt32, 
+        /**
+         * "H.264" | "H.265"
+         */codec: String, 
+        /**
+         * the decoder in use ("MediaCodec", "VideoToolbox" …)
+         */decoder: String) {
+        self.fpsReceived = fpsReceived
+        self.fpsDecoded = fpsDecoded
+        self.fpsShown = fpsShown
+        self.decodeMs = decodeMs
+        self.lost = lost
+        self.bad = bad
+        self.kbps = kbps
+        self.width = width
+        self.height = height
+        self.codec = codec
+        self.decoder = decoder
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StreamStats: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStreamStats: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StreamStats {
+        return
+            try StreamStats(
+                fpsReceived: FfiConverterDouble.read(from: &buf), 
+                fpsDecoded: FfiConverterDouble.read(from: &buf), 
+                fpsShown: FfiConverterDouble.read(from: &buf), 
+                decodeMs: FfiConverterDouble.read(from: &buf), 
+                lost: FfiConverterUInt64.read(from: &buf), 
+                bad: FfiConverterUInt64.read(from: &buf), 
+                kbps: FfiConverterDouble.read(from: &buf), 
+                width: FfiConverterUInt32.read(from: &buf), 
+                height: FfiConverterUInt32.read(from: &buf), 
+                codec: FfiConverterString.read(from: &buf), 
+                decoder: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StreamStats, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.fpsReceived, into: &buf)
+        FfiConverterDouble.write(value.fpsDecoded, into: &buf)
+        FfiConverterDouble.write(value.fpsShown, into: &buf)
+        FfiConverterDouble.write(value.decodeMs, into: &buf)
+        FfiConverterUInt64.write(value.lost, into: &buf)
+        FfiConverterUInt64.write(value.bad, into: &buf)
+        FfiConverterDouble.write(value.kbps, into: &buf)
+        FfiConverterUInt32.write(value.width, into: &buf)
+        FfiConverterUInt32.write(value.height, into: &buf)
+        FfiConverterString.write(value.codec, into: &buf)
+        FfiConverterString.write(value.decoder, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStreamStats_lift(_ buf: RustBuffer) throws -> StreamStats {
+    return try FfiConverterTypeStreamStats.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStreamStats_lower(_ value: StreamStats) -> RustBuffer {
+    return FfiConverterTypeStreamStats.lower(value)
 }
 
 
@@ -5466,6 +5837,18 @@ public func psnRefusalIn(address: String) -> String  {
 })
 }
 /**
+ * The line over the preview, the same in every app and language
+ * ("60/60/30 fps · decode 4.1 ms · lost 0 · bad 0 · 14800 kbps · 1920×1080 H.264 MediaCodec").
+ */
+public func streamStatsLine(stats: StreamStats) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_stream_stats_line(
+        FfiConverterTypeStreamStats_lower(stats),uniffiCallStatus
+    )
+})
+}
+/**
  * The settings menus, described for one app ("android", "ios", "desktop"): JSON, see the core's
  * settings_schema.rs. The apps draw their settings screens from it.
  */
@@ -5736,6 +6119,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vi_translator_ffi_checksum_func_psn_refusal_in() != 4647) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vi_translator_ffi_checksum_func_stream_stats_line() != 14753) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vi_translator_ffi_checksum_func_settings_schema() != 29693) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -5898,6 +6284,27 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vi_translator_ffi_checksum_method_textrecognizer_max_dimension() != 38946) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vi_translator_ffi_checksum_method_streammeter_bad() != 44680) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_streammeter_decoded() != 22484) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_streammeter_lost() != 27098) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_streammeter_received() != 62041) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_streammeter_set_names() != 24367) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_streammeter_shown() != 54259) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_streammeter_snapshot() != 41320) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vi_translator_ffi_checksum_method_xboxaccount_consoles() != 48822) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -5935,6 +6342,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_constructor_engine_new() != 26140) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_constructor_streammeter_new() != 61261) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_constructor_xboxaccount_new() != 17374) {

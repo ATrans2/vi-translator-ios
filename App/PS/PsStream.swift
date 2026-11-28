@@ -30,7 +30,7 @@ final class PsStream {
     /** the Streaming settings it started with */
     let opts: StreamOpts
     /** the stream line's numbers (nil without Streaming › stream line) */
-    let stats: StreamStats?
+    let stats: StreamMeter?
     /** (threaded) the decoded frames' way to the preview and the reading */
     private let slot: LatestFrame?
 
@@ -50,10 +50,10 @@ final class PsStream {
         var cpuDecoder: OpaquePointer?
         var audio: GameAudio?
         let opts: StreamOpts
-        let stats: StreamStats?
+        let stats: StreamMeter?
         /** (lastIdr: from chiaki's thread, and VideoToolbox's with the threaded setting) */
         private let idrLock = NSLock()
-        init(_ d: H264Decoder, opts: StreamOpts, stats: StreamStats?) {
+        init(_ d: H264Decoder, opts: StreamOpts, stats: StreamMeter?) {
             decoder = d
             self.opts = opts
             self.stats = stats
@@ -79,8 +79,8 @@ final class PsStream {
         /** One frame from chiaki (its video thread); [lost]: the frames lost before it. */
         func video(_ buf: UnsafePointer<UInt8>, _ size: Int, _ lost: Int) -> Bool {
             if let stats {
-                stats.receivedFrame(bytes: size)
-                stats.lostFrames(lost)
+                stats.received(bytes: UInt64(size))
+                if lost > 0 { stats.lost(count: UInt64(lost)) }
             }
             // (frames lost: the picture is broken until the next key frame, asked for at once)
             if lost > 0 && opts.fastRecovery { needKeyFrame() }
@@ -92,8 +92,9 @@ final class PsStream {
                     needKeyFrame()
                 }
                 guard let d = cpuDecoder else { return true }
+                let t0 = ProcessInfo.processInfo.systemUptime
                 if vit_sw_decode(d, buf, size) {
-                    stats?.decodedOnCpu()
+                    if let stats { CpuFrame.count(stats, d, since: t0) }
                     reader?.offer(CpuFrame(decoder: d))
                 }
                 return true
@@ -124,7 +125,7 @@ final class PsStream {
         self.console = console
         self.reader = reader
         self.opts = opts
-        let stats = opts.stats ? StreamStats(codec: opts.h265 ? "H.265" : "H.264") : nil
+        let stats = opts.stats ? StreamMeter.forStream(codec: opts.h265 ? "H.265" : "H.264") : nil
         self.stats = stats
         let converter = self.converter
         // (every frame to the preview, smooth; about 4 a second to the reading)
