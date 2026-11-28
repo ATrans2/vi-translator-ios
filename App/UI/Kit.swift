@@ -1,3 +1,4 @@
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -73,19 +74,12 @@ extension EnvironmentValues {
     }
 }
 
-/** The fonts bundled with the app (the desktop's BUNDLED_FONTS, SIL Open Font License). */
+/** The fonts bundled with the shared core (the desktop's BUNDLED_FONTS, SIL Open Font License): the core's settings schema. */
 enum Fonts {
-    static let bundled: [(String, String)] = [
-        ("Lalezar", "heavy display, great for game titles"),
-        ("Changa", "bold geometric"),
-        ("Cairo", "clean, many weights"),
-        ("Tajawal", "clean text"),
-        ("Noto Sans Arabic Medium", "like GTA VI's subtitles"),
-    ]
-
     static func options(core: [String], withDefault: String?) -> [(String, String)] {
         var o: [(String, String)] = []
         if let d = withDefault { o.append(("", d)) }
+        let bundled = Schema.list("fonts").map { (Cfg.s($0, "name"), Cfg.s($0, "note")) }
         for (n, note) in bundled { o.append((n, "\(n) — \(L(note))")) }
         for n in core where !bundled.contains(where: { $0.0 == n }) { o.append((n, n)) }
         return o
@@ -103,5 +97,27 @@ enum Fonts {
         let pick = names.first { bold ? $0.contains("Bold") : !$0.contains("Bold") } ?? names.first
         if let n = pick, let f = UIFont(name: n, size: size) { return f }
         return .systemFont(ofSize: size, weight: bold ? .bold : .regular)
+    }
+}
+
+extension Fonts {
+    private static var registered = false
+
+    /**
+     * The fonts bundled with the shared core (uiFont: the TV page's fonts, SIL Open Font License)
+     * made known to the app by their names ("Tajawal-Bold", the family "Lalezar" …), as fonts listed
+     * in Info.plist would be. Once, before the first screen.
+     */
+    static func register() {
+        guard !registered else { return }
+        registered = true
+        for file in uiFontFiles() {
+            guard let data = uiFont(file: file), let provider = CGDataProvider(data: data as CFData),
+                  let font = CGFont(provider) else { continue }
+            var error: Unmanaged<CFError>?
+            if !CTFontManagerRegisterGraphicsFont(font, &error) {
+                NSLog("font \(file) not registered: \(String(describing: error?.takeRetainedValue()))")
+            }
+        }
     }
 }

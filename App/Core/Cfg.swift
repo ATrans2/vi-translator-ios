@@ -50,6 +50,12 @@ final class Cfg {
         return def
     }
 
+    /** A setting's value as the settings schema's items take it (nil when it isn't set: the item's default). */
+    func value(_ k: String) -> Any? {
+        guard let v = c[k], !(v is NSNull) else { return nil }
+        return v
+    }
+
     func put(_ k: String, _ v: Any?, now: Bool = false) {
         c[k] = v ?? NSNull()
         dirty.insert(k)
@@ -141,20 +147,20 @@ final class Cfg {
     /** How an area's translation comes on screen (the core's AreaFx; the desktop's AS.fxOf), kept by area id
      *  for every profile, built-in ones too. */
     func fxOf(_ id: String) -> NSMutableDictionary {
-        // (as they apply — the core's fx_view: the player's own, else the game's default from the server; the
-        // fade-in off unless one sets it — then the player's own, changed here since)
-        let f: NSMutableDictionary = ["cover_min": true, "cover_early": true, "fade_ms": 0]
+        // the defaults (the core's settings schema: some on for the game's own areas), then as they apply — the
+        // core's fx_view: the player's own, else the game's default from the server — then the player's own,
+        // changed here since
+        let f = NSMutableDictionary()
+        for i in Schema.items("fx") {
+            let on = ((i["default_on"] as? NSArray) ?? []).contains { ($0 as? String) == id }
+            f[Cfg.s(i, "key")] = on ? true : (i["default"] ?? NSNull())
+        }
         for key in ["fx_view", "area_fx"] {
             if let o = (c[key] as? NSDictionary)?[id] as? [AnyHashable: Any] {
                 for (k, v) in o where !(v is NSNull) { f[k] = v }
             }
         }
         f["fade_ms"] = min(max(Int(Cfg.d(f, "fade_ms")), 0), 2000)
-        let isBool: (String) -> Bool = { k in (f[k] as? NSNumber).map { CFGetTypeID($0) == CFBooleanGetTypeID() } ?? false }
-        if !isBool("stack_up") { f["stack_up"] = id == "subtitles" }
-        if !isBool("ride") { f["ride"] = id == "subtitles" || id == "instructions" }
-        if !isBool("accent") { f["accent"] = id == "instructions" }
-        if !isBool("reviewed_only") { f["reviewed_only"] = id == "instructions" }
         return f
     }
 

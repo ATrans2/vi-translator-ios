@@ -85,16 +85,19 @@ struct ShowPanel: View {
           }
           Group {
             H3(L("Live translations on other devices"))
-            Check(label: L("Share on my home network"), on: m.cfg.bool("lan_page")) {
-                m.cfg.put("lan_page", $0)
-                updateLan()
+            if let i = Schema.item("sharing", "lan_page") {
+                SchemaItem(item: i, value: m.cfg.value("lan_page")) { key, on in
+                    m.cfg.put(key, on)
+                    updateLan()
+                }
             }
             Callout(lanText).padding(.top, 4)
             if let l = lan, !l.url.isEmpty, l.qr.contains("<svg") {
                 QrView(svg: l.qr).frame(width: 170, height: 170).padding(.top, 8)
             }
-            Check(label: L("Allow changes from that page"), on: m.cfg.bool("lan_control")) { m.cfg.put("lan_control", $0) }
-            Muted(L("Lets the page switch the overlays and the live translations, and show or hide read areas and game pages."), small: true)
+            if let i = Schema.item("sharing", "lan_control") {
+                SchemaItem(item: i, value: m.cfg.value("lan_control")) { key, on in m.cfg.put(key, on) }
+            }
           }
           Group {
             H3(L("Preview"))
@@ -104,11 +107,8 @@ struct ShowPanel: View {
                     m.rev += 1
                 }
             }
-            Check(label: L("Show frames per second (fps) on the preview"), on: m.cfg.bool("fps_badge")) { m.cfg.put("fps_badge", $0) }
-            Field(label: L("Where it shows")) {
-                Select(options: [("top-left", L("Top left")), ("top-right", L("Top right")), ("bottom-left", L("Bottom left")), ("bottom-right", L("Bottom right"))],
-                       value: m.cfg.str("fps_corner", "top-right")) { m.cfg.put("fps_corner", $0) }
-            }
+            // the fps badge and its corner (the core's settings schema)
+            ConfigItems(section: "preview")
           }
         }
         .onAppear {
@@ -311,22 +311,20 @@ struct SnapshotPanel: View {
 
     var body: some View {
         let cfg = m.cfg
-        let live = TranslatorPanel.engines.first { $0.0 == cfg.str("engine") }
-        var opts: [(String, String)] = [("", L("Same as live translations ({name})", ("name", live.map { L($0.1) } ?? cfg.str("engine"))))]
-        for e in TranslatorPanel.engines where e.0 != "local" {
-            opts.append((e.0, e.0 == "claude" || e.0 == "openai" ? L("{name} — reads the picture", ("name", L(e.1))) : L(e.1)))
+        // the services: the live translations' own, the translation services (Claude and ChatGPT read the
+        // picture itself), and the image services (the core's settings schema)
+        var opts: [(String, String)] = [("", L("Same as live translations ({name})", ("name", Schema.engineName(cfg.str("engine")))))]
+        let reads = Schema.strings("snap_reads_picture")
+        for e in Schema.list("engines") where Cfg.s(e, "id") != "local" {
+            let id = Cfg.s(e, "id"), name = L(Cfg.s(e, "name"))
+            opts.append((id, reads.contains(id) ? L("{name} — reads the picture", ("name", name)) : name))
         }
-        opts.append(("gemini-image", L("Gemini (Nano Banana) — redraws the picture in the language")))
-        opts.append(("azure-image", L("Azure image translation — picture in, picture out")))
+        for e in Schema.list("snap_services") { opts.append((Cfg.s(e, "id"), L(Cfg.s(e, "name")))) }
         let svc = cfg.str("snap_service")
         let used = svc.isEmpty ? cfg.str("engine") : svc
-        let help: String
-        switch used {
-        case "gemini-image": help = L("Google's image model redraws the whole picture with its text in the language: the most natural look. It can change small details (an icon, a number, a car), takes 10–30 s and Google bills about $0.03–0.13 per picture. Needs a Gemini API key from Google AI Studio.")
-        case "azure-image": help = L("Azure redraws the picture with the translation. Needs an Azure Translator resource with its own endpoint (https://<name>.cognitiveservices.azure.com) and its key. Billed by Azure per picture.")
-        case "claude", "openai": help = L("The picture and the text the app found go to the model in one request: it fixes misread words and translates with the whole screen as context. Uses the key and model from the Translator tab.")
-        default: help = L("Each piece of text is translated on its own, the translation memory first, so the game's words match the subtitles.")
-        }
+        let notes = Schema.obj("snap_help")
+        let note = Cfg.s(notes, used).isEmpty ? Cfg.s(notes, "") : Cfg.s(notes, used)
+        let help = note.isEmpty ? "" : L(note)
         return VStack(alignment: .leading, spacing: 0) {
           Group {
             H3(L("Snapshot"))
@@ -344,27 +342,8 @@ struct SnapshotPanel: View {
             Field(label: L("Service"), help: help) {
                 Select(options: opts, value: svc) { cfg.put("snap_service", $0) }
             }
-            if used == "azure-image" {
-                Field(label: L("Azure endpoint")) { KInput(value: cfg.str("snap_azure_endpoint"), placeholder: "https://<name>.cognitiveservices.azure.com", ltr: true) { cfg.put("snap_azure_endpoint", $0.trimmingCharacters(in: .whitespaces)) } }
-                Field(label: L("Azure key")) { KInput(value: cfg.str("snap_azure_key"), secure: true, ltr: true) { cfg.put("snap_azure_key", $0.trimmingCharacters(in: .whitespaces)) } }
-            }
-            if used == "gemini-image" {
-                Field(label: L("Gemini API key")) { KInput(value: cfg.str("snap_gemini_key"), secure: true, ltr: true) { cfg.put("snap_gemini_key", $0.trimmingCharacters(in: .whitespaces)) } }
-                let models = [
-                    ("gemini-nano-banana-2.1", L("Nano Banana 2.1 — recommended, about $0.05 a picture")),
-                    ("gemini-3-pro-image", L("Nano Banana Pro — best text, about $0.13 a picture")),
-                    ("gemini-3.1-flash-lite-image", L("Nano Banana 2 Lite — fastest, about $0.03 a picture")),
-                ]
-                Field(label: L("Model")) { Select(options: models, value: cfg.str("snap_gemini_model", models[0].0)) { cfg.put("snap_gemini_model", $0) } }
-            }
-          }
-          Group {
-            Field(label: L("Behind the translation")) {
-                Select(options: [("blur", L("The picture, blurred")), ("solid", L("A solid color"))], value: cfg.str("snap_style") == "solid" ? "solid" : "blur") { cfg.put("snap_style", $0) }
-            }
-            Check(label: L("Keep every snapshot in Photos"), on: cfg.bool("snap_save", true)) { cfg.put("snap_save", $0) }
-            Check(label: L("Allow snapshots from the home-network page"), on: cfg.bool("snap_lan", true)) { cfg.put("snap_lan", $0) }
-            Muted(L("Phones and tablets showing the live translations get a snapshot button too."), small: true)
+            // its key and model, where the picture goes, the home-network page's snapshots
+            ConfigItems(section: "snapshot")
             Muted(L("Text a game page marks as private (other players' names) is never read or sent: it's covered in the picture."), small: true).padding(.top, 10)
           }
         }
@@ -423,18 +402,20 @@ struct TranslatorPanel: View {
                 .padding(.top, 6)
 
             H3(L("Translation service"))
-            ForEach(Self.engines, id: \.0) { e in
-                let on = engine == e.0
+            // (the core's list: on a phone, "local" is the translation memory only)
+            ForEach(Schema.list("engines").map { Cfg.s($0, "id") }, id: \.self) { id in
+                let e = Schema.list("engines").first { Cfg.s($0, "id") == id } ?? NSDictionary()
+                let on = engine == id
                 Button {
-                    cfg.put("engine", e.0)
+                    cfg.put("engine", id)
                 } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text(e.0 == "local" ? L("Translation memory only") : L(e.1)).font(k.font(k.base, .bold)).foregroundColor(k.text)
+                            Text(L(Cfg.s(e, "name"))).font(k.font(k.base, .bold)).foregroundColor(k.text)
                             Spacer()
-                            Badge(e.0 == "local" ? L("Free") : L(e.2), on: on)
+                            Badge(L(Cfg.s(e, "badge")), on: on)
                         }
-                        Muted(e.0 == "local" ? L("Only lines the translation memory and the reviewed translations know are shown. No account needed.") : L(e.3), small: true)
+                        Muted(L(Cfg.s(e, "about")), small: true)
                             .multilineTextAlignment(.leading)
                     }
                     .padding(.horizontal, 14).padding(.vertical, 10)
@@ -444,18 +425,8 @@ struct TranslatorPanel: View {
                 .buttonStyle(.plain)
                 .padding(.top, 8)
             }
-            // the service's fields (the Arabic variety only for Arabic)
-            ForEach(Self.fields[engine] ?? [], id: \.key) { f in
-                if f.key != "dialect" || cfg.str("target_lang", "ar") == "ar" {
-                    Field(label: L(f.label), help: f.help.map { L($0) }) {
-                        if let o = f.options {
-                            Select(options: o.map { ($0.0, L($0.1)) }, value: cfg.str(f.key, o[0].0)) { cfg.put(f.key, $0) }
-                        } else {
-                            KInput(value: cfg.str(f.key), secure: f.password, ltr: true) { cfg.put(f.key, $0.trimmingCharacters(in: .whitespaces)) }
-                        }
-                    }
-                }
-            }
+            // the service's fields (the core's settings schema: the Arabic variety only for Arabic)
+            ConfigItems(section: "engine_fields")
             Muted(L("Keys are saved only on this phone, in the app's settings."), small: true).padding(.top, 10)
           Group {
             H3(L("Translation memory"))
@@ -511,48 +482,5 @@ struct TranslatorPanel: View {
             lines.append(L("Running for {m} min", ("m", Int(Cfg.d(p, "minutes")))))
         }
         return lines.joined(separator: "\n")
-    }
-
-    struct EngineField {
-        let key: String
-        let label: String
-        var password = false
-        var help: String?
-        var options: [(String, String)]?
-    }
-
-    /** the desktop's ENGINES: id, name, badge, description */
-    static let engines: [(String, String, String, String)] = [
-        ("local", "Local (offline)", "Free", "Runs on this PC. No account or internet after a one-time ~110 MB download per language. Basic, literal quality. Not every language has one."),
-        ("deepl", "DeepL", "Free tier", "Very good quality. The free API plan includes 500,000 characters a month."),
-        ("azure", "Microsoft Azure Translator", "Free tier", "Good quality. The free tier includes 2 million characters a month."),
-        ("google", "Google Cloud Translation", "Free tier", "Good quality. Around 500,000 free characters a month."),
-        ("libre", "LibreTranslate", "Free / self-hosted", "Open source. Use your own server or a hosted one."),
-        ("claude", "Claude (Anthropic)", "≈ $1 per game", "Best with slang, jokes and context. Can use a dialect. Paid per use."),
-        ("openai", "ChatGPT (OpenAI)", "≈ $1 per game", "Natural translations with context, like Claude. Can use a dialect. Paid per use."),
-    ]
-
-    private static let dialects = [("msa", "Modern Standard (الفصحى)"), ("egyptian", "Egyptian (مصري)"), ("gulf", "Gulf (خليجي)"), ("levantine", "Levantine (شامي)")]
-
-    /** the desktop's ENGINE_FIELDS */
-    static let fields: [String: [EngineField]] = [
-        "deepl": [EngineField(key: "deepl_key", label: "DeepL API key", password: true, help: "Free keys end in :fx")],
-        "azure": [EngineField(key: "azure_key", label: "Azure Translator key", password: true), EngineField(key: "azure_region", label: "Region (e.g. westeurope)", help: "Leave empty for a global resource")],
-        "google": [EngineField(key: "google_key", label: "Google Cloud API key", password: true)],
-        "libre": [EngineField(key: "libre_url", label: "Server URL"), EngineField(key: "libre_key", label: "API key (if the server needs one)", password: true)],
-        "claude": [
-            EngineField(key: "claude_key", label: "Anthropic API key", password: true),
-            EngineField(key: "claude_model", label: "Model", options: [("claude-haiku-5-5", "Claude Haiku 5.5 — cheapest, fast"), ("claude-sonnet-5-5", "Claude Sonnet 5.5 — better"), ("claude-opus-5-5", "Claude Opus 5.5 — best, ~40× Haiku's price")]),
-            EngineField(key: "dialect", label: "Arabic variety", options: dialects),
-        ],
-        "openai": [
-            EngineField(key: "openai_key", label: "OpenAI API key", password: true),
-            EngineField(key: "openai_model", label: "Model", options: [("gpt-6-luna", "GPT-6 Luna — cheapest, fast"), ("gpt-6.1-terra", "GPT-6.1 Terra — better"), ("gpt-6.2-sol", "GPT-6.2 Sol — best, ~20× Luna's price")]),
-            EngineField(key: "dialect", label: "Arabic variety", options: dialects),
-        ],
-    ]
-
-    static func engineName(_ id: String) -> String {
-        id == "local" ? L("Translation memory only") : engines.first { $0.0 == id }.map { L($0.1) } ?? id
     }
 }

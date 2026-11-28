@@ -28,23 +28,7 @@ targets:
     sources:
       - path: App
         excludes:
-          - "Resources/i18n"
-          - "Resources/i18n-phone"
-          - "Resources/i18n-ios"
-          - "Resources/fonts"
           - "Info.plist"
-      - path: App/Resources/i18n
-        type: folder
-        buildPhase: resources
-      - path: App/Resources/i18n-phone
-        type: folder
-        buildPhase: resources
-      - path: App/Resources/i18n-ios
-        type: folder
-        buildPhase: resources
-      - path: App/Resources/fonts
-        type: folder
-        buildPhase: resources
     dependencies:
       - framework: Frameworks/ViTranslatorCore.xcframework
         embed: false
@@ -86,14 +70,6 @@ targets:
         UIRequiresFullScreen: false
         # (Keep translating with the screen off: the app plays the game's sound, iOS keeps it running)
         UIBackgroundModes: [audio]
-        UIAppFonts:
-          - fonts/Tajawal-Regular.ttf
-          - fonts/Tajawal-Bold.ttf
-          - fonts/Tajawal-ExtraBold.ttf
-          - fonts/Cairo.ttf
-          - fonts/Changa.ttf
-          - fonts/Lalezar-Regular.ttf
-          - fonts/NotoSansArabic.ttf
         NSLocalNetworkUsageDescription: VI Translator reads the game from your PS5 and sends the translations to your TV, both on your home network.
         NSCameraUsageDescription: VI Translator reads the game's picture from your capture card.
         NSPhotoLibraryAddUsageDescription: VI Translator keeps the translated snapshots of the game in your photos.
