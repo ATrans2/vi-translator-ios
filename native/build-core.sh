@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Builds VI Translator's shared core (vi-translator-ffi, from the desktop app's repository, at the
+# Builds VI Translator's shared core (vi-translator-ffi, from vi-translator-client-core, at the
 # commit in core.ref) into Frameworks/ViTranslatorCore.xcframework, for iPhones and the iOS
 # Simulator (arm64), and copies its Swift bindings into the app (App/Core/Generated), so they always
 # match the library (CI checks the committed copy is the same).
 #
 # macOS only, with Xcode and Rust (rustup target add aarch64-apple-ios aarch64-apple-ios-sim).
-#   VIT_CORE_DIR=../vi-translator-desktop native/build-core.sh   # a checkout of your own
+#   VIT_CORE_DIR=../vi-translator-client-core native/build-core.sh # a checkout of your own
 #   native/build-core.sh                                          # clones it at core.ref into native/build
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,7 +15,7 @@ SRC="${VIT_CORE_DIR:-}"
 if [ -z "$SRC" ]; then
   SRC="$ROOT/native/build/core-src"
   if [ ! -d "$SRC/.git" ]; then
-    git clone --quiet https://github.com/vi-translator/vi-translator-desktop.git "$SRC"
+    git clone --quiet https://github.com/vi-translator/vi-translator-client-core.git "$SRC"
   fi
   git -C "$SRC" fetch --quiet origin "$REF" 2>/dev/null || git -C "$SRC" fetch --quiet origin
   git -C "$SRC" checkout --quiet "$REF"
