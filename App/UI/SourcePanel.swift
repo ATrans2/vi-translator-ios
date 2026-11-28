@@ -34,8 +34,11 @@ struct SourcePanel: View {
             if console == "ps5" { Ps5LinkView() }
             if console == "xbox" { XboxLinkView() }
             if console == "capture" && CaptureCard.supported { captureSetup }
-            H3(L("Timing"))
-            TimingForm()
+            Group {
+                StreamingSettings(console: console)
+                H3(L("Timing"))
+                TimingForm()
+            }
         }
     }
 
@@ -114,6 +117,27 @@ struct SourcePanel: View {
         DispatchQueue.main.async {
             cards = CaptureCard.cards()
             camera = AVCaptureDevice.authorizationStatus(for: .video)
+        }
+    }
+}
+
+/**
+ * Streaming (the core's settings schema): how the console's stream is asked for, decoded and read,
+ * for the PS5 and the app's own Xbox stream. The Xbox's picture is the console's choice (H.264, its
+ * frame rate and bitrate): those items are the PS5's only. The decoder is always VideoToolbox here
+ * (the phone's hardware decoder: iOS has no other for the picture on screen), so it isn't offered.
+ */
+struct StreamingSettings: View {
+    let console: String
+
+    static let psOnly: Set<String> = ["stream_codec", "stream_fps", "stream_bitrate_kbps"]
+
+    var body: some View {
+        if (console == "ps5" || (console == "xbox" && !Prefs.xboxWebPlayer)) && !Schema.items("streaming").isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                H3(L(Schema.title("streaming") ?? "Streaming"))
+                ConfigItems(section: "streaming", except: console == "ps5" ? ["stream_decoder"] : StreamingSettings.psOnly.union(["stream_decoder"]))
+            }
         }
     }
 }

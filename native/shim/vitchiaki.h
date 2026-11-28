@@ -53,6 +53,12 @@ typedef bool (*VitPsVideoCb)(const uint8_t *buf, size_t size, int32_t frames_los
  */
 int vit_ps_session_new(VitPsSession **out, const char *host, const uint8_t regist_key[16], const uint8_t rp_key[16],
 		int height, int fps, VitPsEventCb on_event, VitPsVideoCb on_video, void *user);
+/**
+ * The same with the Streaming settings: [h265] the PS5's H.265 (HEVC) stream instead of H.264, and
+ * [bitrate_kbps] its bitrate (0: chiaki's own for the resolution, as vit_ps_session_new).
+ */
+int vit_ps_session_new_ex(VitPsSession **out, const char *host, const uint8_t regist_key[16], const uint8_t rp_key[16],
+		int height, int fps, bool h265, int bitrate_kbps, VitPsEventCb on_event, VitPsVideoCb on_video, void *user);
 int vit_ps_session_start(VitPsSession *s);
 /** Stop and wait for its threads to end. */
 void vit_ps_session_stop(VitPsSession *s);
@@ -72,12 +78,14 @@ void vit_ps_session_set_audio(VitPsSession *s, VitPsAudioCb on_audio);
 
 bool vit_ps_quit_reason_is_error(int reason);
 
-// ---- H.264 on the CPU (FFmpeg's decoder): the picture while the app is in the background, where
+// ---- H.264 (or H.265) on the CPU (FFmpeg's decoder): the picture while the app is in the background, where
 //      iOS keeps the hardware decoder from apps. Not thread-safe: one stream's frames, in order.
 
 typedef struct VitSwDecoder VitSwDecoder;
 
 VitSwDecoder *vit_sw_decoder_new(void);
+/** [hevc]: H.265 (the PS5's stream with Streaming › codec H.265); else H.264, as vit_sw_decoder_new. */
+VitSwDecoder *vit_sw_decoder_new_codec(bool hevc);
 void vit_sw_decoder_free(VitSwDecoder *d);
 /** One frame (Annex B, as chiaki gives it). True when it was decoded (a picture is ready). */
 bool vit_sw_decode(VitSwDecoder *d, const uint8_t *buf, size_t size);

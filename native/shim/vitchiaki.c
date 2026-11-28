@@ -183,6 +183,12 @@ static bool session_video_cb(uint8_t *buf, size_t buf_size, int32_t frames_lost,
 int vit_ps_session_new(VitPsSession **out, const char *host, const uint8_t regist_key[16], const uint8_t rp_key[16],
 		int height, int fps, VitPsEventCb on_event, VitPsVideoCb on_video, void *user)
 {
+	return vit_ps_session_new_ex(out, host, regist_key, rp_key, height, fps, false, 0, on_event, on_video, user);
+}
+
+int vit_ps_session_new_ex(VitPsSession **out, const char *host, const uint8_t regist_key[16], const uint8_t rp_key[16],
+		int height, int fps, bool h265, int bitrate_kbps, VitPsEventCb on_event, VitPsVideoCb on_video, void *user)
+{
 	*out = NULL;
 	if(!host || !on_event || !on_video)
 		return CHIAKI_ERR_INVALID_DATA;
@@ -205,8 +211,10 @@ int vit_ps_session_new(VitPsSession **out, const char *host, const uint8_t regis
 	chiaki_connect_video_profile_preset(&info.video_profile,
 			height >= 1080 ? CHIAKI_VIDEO_RESOLUTION_PRESET_1080p : CHIAKI_VIDEO_RESOLUTION_PRESET_720p,
 			fps >= 60 ? CHIAKI_VIDEO_FPS_PRESET_60 : CHIAKI_VIDEO_FPS_PRESET_30);
-	// (H.264: what every iPhone's decoder takes, as the Android app)
-	info.video_profile.codec = CHIAKI_CODEC_H264;
+	// (H.264: what every iPhone's decoder takes, as the Android app; H.265 when asked for)
+	info.video_profile.codec = h265 ? CHIAKI_CODEC_H265 : CHIAKI_CODEC_H264;
+	if(bitrate_kbps > 0)
+		info.video_profile.bitrate = (unsigned int)bitrate_kbps;
 	info.video_profile_auto_downgrade = true;
 	s->width = (int)info.video_profile.width;
 	s->height = (int)info.video_profile.height;
@@ -531,7 +539,12 @@ struct VitSwDecoder
 
 VitSwDecoder *vit_sw_decoder_new(void)
 {
-	const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_H264);
+	return vit_sw_decoder_new_codec(false);
+}
+
+VitSwDecoder *vit_sw_decoder_new_codec(bool hevc)
+{
+	const AVCodec *codec = avcodec_find_decoder(hevc ? AV_CODEC_ID_HEVC : AV_CODEC_ID_H264);
 	if(!codec)
 		return NULL;
 	VitSwDecoder *d = calloc(1, sizeof(VitSwDecoder));
