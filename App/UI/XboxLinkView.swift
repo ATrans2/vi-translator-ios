@@ -21,7 +21,6 @@ struct XboxLinkView: View {
     @State private var listError: String?
     @State private var choosing = false
     @State private var askSignOut = false
-    @State private var resolution = Prefs.xboxResolution
     @State private var screenOff = Prefs.screenOff
     @State private var phoneVolume = Prefs.phoneVolume
     @State private var copied = false
@@ -80,9 +79,12 @@ struct XboxLinkView: View {
             step(1, L("Sign in to Microsoft"), done: signed, open: true) { signInStep }
             step(2, L("Choose your Xbox"), done: signed && saved != nil && !choosing, open: signed) { consoleStep }
             Field(label: L("Stream quality"), help: L("1080p reads small text best; 720p for a slower home network.")) {
-                Select(options: [("1080", "1080p"), ("720", "720p")], value: String(resolution)) { v in
-                    resolution = Int(v) ?? 1080
-                    Prefs.xboxResolution = resolution
+                // (config.json's xbox_resolution, as Streaming's)
+                Select(options: [("1080", "1080p"), ("720", "720p")], value: String(StreamOpts.xboxResolution(m.cfg))) { v in
+                    let r = Int(v) ?? 1080
+                    Prefs.xboxResolution = r
+                    m.cfg.put("xbox_resolution", r)
+                    m.rev += 1
                 }
             }
             Check(label: L("Keep translating with the screen off"), on: screenOff) {

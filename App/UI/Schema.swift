@@ -16,6 +16,12 @@ enum Schema {
         return (secs.first { Cfg.s($0, "id") == section }?["items"] as? NSArray)?.compactMap { $0 as? NSDictionary } ?? []
     }
 
+    /** A section's title (English: the phrase key), nil when the core has no such section. */
+    static func title(_ section: String) -> String? {
+        let secs = (json["sections"] as? NSArray)?.compactMap { $0 as? NSDictionary } ?? []
+        return secs.first { Cfg.s($0, "id") == section }.map { Cfg.s($0, "title") }
+    }
+
     static func item(_ section: String, _ key: String) -> NSDictionary? { items(section).first { Cfg.s($0, "key") == key } }
 
     /** One of the lists ("engines", "fonts", "snap_services", "content_groups" …). */
@@ -147,11 +153,13 @@ struct NotesInput: View {
 struct ConfigItems: View {
     @EnvironmentObject var m: AppModel
     let section: String
+    /** keys of the section not drawn here (another app's, or another console's) */
+    var except: Set<String> = []
 
     var body: some View {
         let cfg = m.cfg
         let get: (String) -> Any? = { k in cfg.value(k) ?? Schema.item(section, k)?["default"] }
-        ForEach(Schema.items(section).map { Cfg.s($0, "key") }, id: \.self) { key in
+        ForEach(Schema.items(section).map { Cfg.s($0, "key") }.filter { !except.contains($0) }, id: \.self) { key in
             if let i = Schema.item(section, key), Schema.holds(i["when"] as? NSArray, get) {
                 SchemaItem(item: i, value: cfg.value(key)) { k, v in cfg.put(k, v) }
                     .disabled(!Schema.holds(i["enabled_when"] as? NSArray, get))

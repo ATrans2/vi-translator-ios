@@ -21,6 +21,20 @@ final class VideoOut: @unchecked Sendable {
     private var busy = false
     private var busySince: TimeInterval = 0
     private var lastShown: TimeInterval = 0
+    /** the stream line's meter while a console's stream has it: told of each picture shown */
+    var meter: StreamMeter? {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return meterNow
+        }
+        set {
+            lock.lock()
+            meterNow = newValue
+            lock.unlock()
+        }
+    }
+    private var meterNow: StreamMeter?
     private let context: CIContext = {
         let opts: [CIContextOption: Any] = [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .cacheIntermediates: false]
         if let d = MTLCreateSystemDefaultDevice() { return CIContext(mtlDevice: d, options: opts) }
@@ -67,6 +81,7 @@ final class VideoOut: @unchecked Sendable {
             guard let cg = context.createCGImage(image, from: image.extent.integral, format: .RGBA8,
                                                  colorSpace: CGColorSpaceCreateDeviceRGB()) else { return }
             let ui = UIImage(cgImage: cg)
+            meter?.shown()
             DispatchQueue.main.async { [weak self] in self?.onImage?(ui) }
         }
     }

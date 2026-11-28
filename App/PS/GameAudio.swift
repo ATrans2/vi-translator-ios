@@ -134,6 +134,14 @@ final class GameAudio: @unchecked Sendable {
 struct CpuFrame: Frame {
     let decoder: OpaquePointer
 
+    /** (the stream line) a picture the CPU decoder made, [since] when its frame went in */
+    static func count(_ meter: StreamMeter, _ decoder: OpaquePointer, since: TimeInterval) {
+        var w: Int32 = 0, h: Int32 = 0
+        vit_sw_frame_size(decoder, &w, &h)
+        let us = max(0, (ProcessInfo.processInfo.systemUptime - since) * 1_000_000)
+        meter.decoded(micros: UInt64(us), width: UInt32(max(0, w)), height: UInt32(max(0, h)))
+    }
+
     func snapshot() throws -> Snapshot {
         var w: Int32 = 0, h: Int32 = 0
         vit_sw_frame_size(decoder, &w, &h)

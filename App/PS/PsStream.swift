@@ -27,6 +27,12 @@ final class PsStream {
     private var handle: OpaquePointer?
     private let box: Box
     private let converter = FrameConverter(stretchLevels: true)
+    /** the Streaming settings it started with */
+    let opts: StreamOpts
+    /** the stream line's numbers (nil without Streaming › stream line) */
+    let stats: StreamMeter?
+    /** (threaded) the decoded frames' way to the preview and the reading */
+    private let slot: LatestFrame?
 
     /** frames decoded (all of them, read or not) */
     var frames: Int { box.decoder.frames }
@@ -65,27 +71,52 @@ final class PsStream {
         var cpu = false
         var cpuDecoder: OpaquePointer?
         var audio: GameAudio?
-        init(_ d: H264Decoder) { decoder = d }
+        let opts: StreamOpts
+        let stats: StreamMeter?
+        /** (lastIdr: from chiaki's thread, and VideoToolbox's with the threaded setting) */
+        private let idrLock = NSLock()
+        init(_ d: H264Decoder, opts: StreamOpts, stats: StreamMeter?) {
+            decoder = d
+            self.opts = opts
+            self.stats = stats
+        }
 
-        /** A frame couldn't be decoded: ask the PS5 for a key frame (at most once a second). */
+        /**
+         * A frame couldn't be decoded: ask the PS5 for a key frame (at most once a second; a quarter
+         * of a second with Streaming › fast recovery).
+         */
         func needKeyFrame() {
             let now = ProcessInfo.processInfo.systemUptime
-            guard now - lastIdr > 1, let h = handle else { return }
+            let gap = opts.fastRecovery ? 0.25 : 1
+            idrLock.lock()
+            guard now - lastIdr > gap, let h = handle else {
+                idrLock.unlock()
+                return
+            }
             lastIdr = now
+            idrLock.unlock()
             vit_ps_session_request_idr(h)
         }
 
-        /** One frame from chiaki (its video thread). */
-        func video(_ buf: UnsafePointer<UInt8>, _ size: Int) -> Bool {
+        /** One frame from chiaki (its video thread); [lost]: the frames lost before it. */
+        func video(_ buf: UnsafePointer<UInt8>, _ size: Int, _ lost: Int) -> Bool {
+            if let stats {
+                stats.received(bytes: UInt64(size))
+                if lost > 0 { stats.lost(count: UInt64(lost)) }
+            }
+            // (frames lost: the picture is broken until the next key frame, asked for at once)
+            if lost > 0 && opts.fastRecovery { needKeyFrame() }
             if cpu {
                 if cpuDecoder == nil {
-                    cpuDecoder = vit_sw_decoder_new()
+                    cpuDecoder = vit_sw_decoder_new_codec(opts.h265)
                     // (the CPU decoder starts at a key frame)
-                    lastIdr = 0
+                    forgetIdr()
                     needKeyFrame()
                 }
                 guard let d = cpuDecoder else { return true }
+                let t0 = ProcessInfo.processInfo.systemUptime
                 if vit_sw_decode(d, buf, size) {
+                    if let stats { CpuFrame.count(stats, d, since: t0) }
                     reader?.offer(CpuFrame(decoder: d))
                 }
                 return true
@@ -93,6 +124,13 @@ final class PsStream {
             let ok = decoder.decode(UnsafeBufferPointer(start: buf, count: size))
             if !ok { needKeyFrame() }
             return ok
+        }
+
+        /** the next key frame asked for at once */
+        func forgetIdr() {
+            idrLock.lock()
+            lastIdr = 0
+            idrLock.unlock()
         }
 
         func close() {
@@ -105,17 +143,34 @@ final class PsStream {
         }
     }
 
-    init(console: PsConsole, reader: Reader) {
+    init(console: PsConsole, reader: Reader, opts: StreamOpts) {
         self.console = console
         self.reader = reader
+        self.opts = opts
+        let stats = opts.stats ? StreamMeter.forStream(codec: opts.h265 ? "H.265" : "H.264") : nil
+        self.stats = stats
         let converter = self.converter
-        box = Box(H264Decoder { [weak reader] buffer in
-            // (every frame to the preview, smooth; about 4 a second to the reading)
+        // (every frame to the preview, smooth; about 4 a second to the reading)
+        let deliver: (CVPixelBuffer) -> Void = { [weak reader] buffer in
             if Prefs.preview { VideoOut.shared.show(buffer) }
             reader?.offer(PixelBufferFrame(buffer: buffer, converter: converter))
-        })
+        }
+        let slot = opts.threaded ? LatestFrame(label: "ps-frames", handle: deliver) : nil
+        self.slot = slot
+        let decoder: H264Decoder
+        if let slot {
+            decoder = H264Decoder(hevc: opts.h265) { buffer in slot.put(buffer) }
+        } else {
+            decoder = H264Decoder(hevc: opts.h265, decoded: deliver)
+        }
+        decoder.fast = opts.threaded
+        decoder.asynchronous = opts.threaded
+        decoder.stats = stats
+        box = Box(decoder, opts: opts, stats: stats)
         box.stream = self
         box.reader = reader
+        let b = box
+        decoder.onError = { [weak b] in b?.needKeyFrame() }
     }
 
     /** Connect: [height] 720 or 1080; [sound]: play the game's sound on the phone (screen off). */
@@ -128,15 +183,15 @@ final class PsStream {
         let user = Unmanaged.passUnretained(box).toOpaque()
         let err: Int32 = console.registKey.withUnsafeBytes { rk in
             console.rpKey.withUnsafeBytes { mk in
-                vit_ps_session_new(&h, console.host, rk.bindMemory(to: UInt8.self).baseAddress, mk.bindMemory(to: UInt8.self).baseAddress,
-                                   Int32(height), 30, { type, value, text, user in
+                vit_ps_session_new_ex(&h, console.host, rk.bindMemory(to: UInt8.self).baseAddress, mk.bindMemory(to: UInt8.self).baseAddress,
+                                      Int32(height), Int32(opts.fps), opts.h265, Int32(opts.bitrateKbps), { type, value, text, user in
                     guard let user else { return }
                     let box = Unmanaged<PsStream.Box>.fromOpaque(user).takeUnretainedValue()
                     let words = text.map { String(cString: $0) }
                     DispatchQueue.main.async { box.stream?.event(Int(type), Int(value), words) }
-                }, { buf, size, _, _, user in
+                }, { buf, size, lost, _, user in
                     guard let user, let buf else { return false }
-                    return Unmanaged<PsStream.Box>.fromOpaque(user).takeUnretainedValue().video(buf, size)
+                    return Unmanaged<PsStream.Box>.fromOpaque(user).takeUnretainedValue().video(buf, size, Int(lost))
                 }, user)
             }
         }
@@ -198,7 +253,7 @@ final class PsStream {
 
     /** Back on screen: a key frame, for the decoder iOS may have dropped while away. */
     func refresh() {
-        box.lastIdr = 0
+        box.forgetIdr()
         box.needKeyFrame()
     }
 

@@ -93,7 +93,13 @@ enum Prefs {
         set { d.set(newValue, forKey: "xbox_web_player") }
     }
 
-    /** the PS5 stream's resolution: 720 (the default) or 1080 */
+    /** the Xbox resolution saved here before config.json had it (nil: never chosen) */
+    static var savedXboxResolution: Int? { d.object(forKey: "xbox_resolution") as? Int }
+
+    /** the PS5 resolution saved here before config.json had it (nil: never chosen) */
+    static var savedPsResolution: Int? { d.object(forKey: "ps_resolution") as? Int }
+
+    /** the PS5 stream's resolution: 720 (the default) or 1080 (config.json's ps5_resolution since the core has it) */
     static var psResolution: Int {
         get { d.object(forKey: "ps_resolution") as? Int ?? 720 }
         set { d.set(newValue, forKey: "ps_resolution") }

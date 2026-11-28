@@ -15,6 +15,8 @@ final class PictureFeed: ObservableObject {
     @Published var stats = ""
     /** the game's sound on the phone (screen-off option), for the Play tab */
     @Published var sound = ""
+    /** the console stream's numbers over the picture (Streaming › stream line) */
+    @Published var streamLine = ""
 }
 
 /**
@@ -127,6 +129,12 @@ final class AppModel: ObservableObject {
         let cfg = self.cfg
         let core = self.core
         io.async {
+            // (the streams' resolutions were this app's own settings: the core takes them in, once)
+            do {
+                try core?.engine.adoptStreamResolutions(ps5: UInt32(clamping: Prefs.savedPsResolution ?? 0), xbox: UInt32(clamping: Prefs.savedXboxResolution ?? 0))
+            } catch {
+                NSLog("the stream resolutions weren't taken in: \(error)")
+            }
             let json = cfg.loadBlocking()
             // The TV page is served while the app runs (as the PC app does while open): a connected
             // TV finds the phone at once, and shows the translations when translating starts.
@@ -268,6 +276,9 @@ final class AppModel: ObservableObject {
         } else if !picture.stats.isEmpty {
             picture.stats = ""
         }
+        // Streaming › stream line: what the console's stream does, once a second
+        let line = state == .reading ? (stream?.stats ?? xstream?.stats)?.line() ?? "" : ""
+        if picture.streamLine != line { picture.streamLine = line }
         let s: String
         if let snd = live?.sound, state == .reading {
             s = !snd.running ? L("Game sound on the phone: not playing (iOS refused it)")
@@ -380,7 +391,10 @@ final class AppModel: ObservableObject {
             set(.failed, Ps5.available ? L("Not linked to a PS5 yet.") : L("PS Remote Play isn't in this build of the app."))
             return
         }
-        let st = PsStream(console: console, reader: r)
+        let opts = StreamOpts.current(cfg)
+        r.maxFps = opts.readFps
+        let st = PsStream(console: console, reader: r, opts: opts)
+        VideoOut.shared.meter = st.stats
         st.onState = { [weak self] s, d in
             guard let self, self.stream === st else { return }
             switch s {
@@ -418,7 +432,7 @@ final class AppModel: ObservableObject {
             self.psCantDisplay = cant
         }
         stream = st
-        st.start(height: Prefs.psResolution, sound: Prefs.screenOff)
+        st.start(height: StreamOpts.ps5Resolution(cfg), sound: Prefs.screenOff)
     }
 
     /**
@@ -435,7 +449,10 @@ final class AppModel: ObservableObject {
     }
 
     private func startXboxStream(_ console: XboxConsole, _ r: Reader) {
-        let st = XboxStream(console: console, resolution: Prefs.xboxResolution, reader: r, sound: Prefs.screenOff)
+        let opts = StreamOpts.current(cfg)
+        r.maxFps = opts.readFps
+        let st = XboxStream(console: console, resolution: StreamOpts.xboxResolution(cfg), reader: r, sound: Prefs.screenOff, opts: opts)
+        VideoOut.shared.meter = st.stats
         st.onState = { [weak self] s, d in
             guard let self, self.xstream === st else { return }
             switch s {

@@ -70,7 +70,7 @@ opus() {
   cmake --build "$BUILD/opus-build-$sdk" --target install > /dev/null
 }
 
-# ---- FFmpeg's H.264 decoder only (the PS5's picture read on the CPU while the app is in the
+# ---- FFmpeg's H.264 and H.265 decoders only (the PS5's picture read on the CPU while the app is in the
 #      background, where iOS keeps the hardware decoder from apps), once per platform
 FFMPEG_VERSION=7.1
 ffmpeg() {
@@ -86,7 +86,7 @@ ffmpeg() {
   (cd "$src" && ./configure --prefix="$prefix" --enable-cross-compile --target-os=darwin --arch=arm64 \
       --cc="xcrun -sdk $sdk clang" --sysroot="$(xcrun --sdk "$sdk" --show-sdk-path)" \
       --extra-cflags="-arch arm64 $min" --extra-ldflags="-arch arm64 $min" \
-      --disable-everything --enable-decoder=h264 --enable-parser=h264 \
+      --disable-everything --enable-decoder=h264,hevc --enable-parser=h264,hevc \
       --disable-programs --disable-doc --disable-network --disable-avdevice --disable-avformat \
       --disable-swresample --disable-swscale --disable-avfilter --disable-iconv --disable-zlib --disable-bzlib \
       --disable-lzma --disable-securetransport --disable-videotoolbox --disable-audiotoolbox --disable-debug \
@@ -101,7 +101,7 @@ for SDK in $PLATFORMS; do
   OSSL="$BUILD/openssl-$SDK"
   echo "== Opus $OPUS_VERSION for $SDK"
   opus "$SDK"
-  echo "== FFmpeg $FFMPEG_VERSION (H.264 decoder) for $SDK"
+  echo "== FFmpeg $FFMPEG_VERSION (H.264 and H.265 decoders) for $SDK"
   ffmpeg "$SDK"
 
   echo "== chiaki-ng for $SDK"

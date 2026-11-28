@@ -282,9 +282,19 @@ struct Stage: View {
                 TvPageView(url: u).allowsHitTesting(false)
             }
             message
-            if !feed.stats.isEmpty && m.cfg.bool("fps_badge") {
-                Text(feed.stats).font(k.font(k.base - 2, .bold)).foregroundColor(.white).shadow(color: .black, radius: 2)
-                    .padding(8)
+            if (!feed.stats.isEmpty && m.cfg.bool("fps_badge")) || !feed.streamLine.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    if !feed.stats.isEmpty && m.cfg.bool("fps_badge") {
+                        Text(feed.stats).font(k.font(k.base - 2, .bold)).foregroundColor(.white).shadow(color: .black, radius: 2)
+                    }
+                    // (Streaming › stream line: received / decoded / shown fps, decode ms, lost / bad, bitrate, size, codec)
+                    if !feed.streamLine.isEmpty {
+                        Text(feed.streamLine).font(.system(size: max(9, k.base - 4), weight: .semibold, design: .monospaced))
+                            .foregroundColor(.white).shadow(color: .black, radius: 2)
+                            .lineLimit(2).environment(\.layoutDirection, .leftToRight)
+                    }
+                }
+                .padding(8)
             }
             VStack {
                 Spacer()

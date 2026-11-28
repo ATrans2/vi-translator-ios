@@ -47,6 +47,13 @@ final class Reader: @unchecked Sendable {
     /** While the app is away from the screen: frames aren't read (iOS keeps the GPU from apps in the background). */
     var paused = false
 
+    /**
+     * Streaming › frames read a second: at most this many frames a second taken for reading (0: any
+     * frame, whenever the core is ready, as before).
+     */
+    var maxFps = 0
+    private var lastTaken: TimeInterval = 0
+
     /** The screen's preview, while it shows one: gets a small copy of each frame read (on the reading thread). */
     var preview: ((UIImage) -> Void)?
 
@@ -71,10 +78,11 @@ final class Reader: @unchecked Sendable {
             worker = DispatchQueue(label: "reader", qos: .userInitiated)
             busy = false
         }
-        if paused || now < nextAt || busy {
+        if paused || now < nextAt || busy || (maxFps > 0 && now - lastTaken < 1.0 / Double(maxFps) - 0.004) {
             lock.unlock()
             return false
         }
+        lastTaken = now
         busy = true
         busySince = now
         let gen = generation

@@ -62,8 +62,14 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
     private let started = ProcessInfo.processInfo.systemUptime
     private var framesAtCheck = 0
 
+    /** (on q) the last key frame asked for with Streaming › fast recovery */
+    private var lastKeyframe: TimeInterval = 0
+
     /** frames decoded (all of them, read or not) */
     var frames: Int { video.frames }
+
+    /** the stream line's numbers (nil without Streaming › stream line) */
+    var stats: StreamMeter? { video.stats }
 
     /** (under lock) the connection to the Xbox was lost while streaming (not refused or ended on purpose) */
     private var lost = false
@@ -73,14 +79,26 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
         return lost
     }
 
-    init(console: XboxConsole, resolution: Int, reader: Reader, sound: Bool) {
+    init(console: XboxConsole, resolution: Int, reader: Reader, sound: Bool, opts: StreamOpts) {
         self.console = console
         self.resolution = resolution
-        video = XboxVideo(reader: reader)
+        video = XboxVideo(reader: reader, opts: opts)
         audio = XboxAudio(plays: sound, volume: Float(Prefs.phoneVolume))
         super.init()
         video.firstFrame = { [weak self] in
             DispatchQueue.main.async { self?.onState?(.streaming, nil) }
+        }
+        if opts.fastRecovery {
+            // (lost frames or a refused one: a key frame asked for on the control channel at once, besides WebRTC's own request)
+            video.needKeyframe = { [weak self] in
+                guard let self else { return }
+                self.q.async {
+                    let now = ProcessInfo.processInfo.systemUptime
+                    guard now - self.lastKeyframe > 0.25 else { return }
+                    self.lastKeyframe = now
+                    self.keyframe()
+                }
+            }
         }
     }
 
@@ -444,6 +462,13 @@ final class XboxVideo: @unchecked Sendable {
     /** decode on the CPU (the app is in the background) */
     var cpu = false
     var firstFrame: (() -> Void)?
+    /** the Streaming settings it started with */
+    let opts: StreamOpts
+    let stats: StreamMeter?
+    /** (Streaming › fast recovery) a frame was lost or refused: ask the console for a key frame */
+    var needKeyframe: (() -> Void)?
+    /** (Streaming › threaded) the decoded frames' way to the preview and the reading */
+    private(set) var slot: LatestFrame?
     private let lock = NSLock()
     private var count = 0
     private var decoders: [XboxDecoder] = []
@@ -454,8 +479,19 @@ final class XboxVideo: @unchecked Sendable {
         return count
     }
 
-    init(reader: Reader) {
+    init(reader: Reader, opts: StreamOpts) {
         self.reader = reader
+        self.opts = opts
+        stats = opts.stats ? StreamMeter.forStream(codec: "H.264") : nil
+        if opts.threaded {
+            slot = LatestFrame(label: "xbox-frames") { [weak self] buffer in self?.deliver(buffer) }
+        }
+    }
+
+    /** A decoded frame to the preview and the reading. */
+    func deliver(_ buffer: CVPixelBuffer) {
+        if Prefs.preview { VideoOut.shared.show(buffer) }
+        reader?.offer(PixelBufferFrame(buffer: buffer, converter: converter))
     }
 
     func decoded() {
@@ -539,9 +575,12 @@ final class XboxDecoder: NSObject, RTCVideoDecoder, @unchecked Sendable {
     private func makeGpu() {
         guard gpu == nil else { return }
         let video = self.video
-        gpu = H264Decoder { [weak self] buffer in
-            if Prefs.preview { VideoOut.shared.show(buffer) }
-            video.reader?.offer(PixelBufferFrame(buffer: buffer, converter: video.converter))
+        let g = H264Decoder { [weak self] buffer in
+            if let slot = video.slot {
+                slot.put(buffer)
+            } else {
+                video.deliver(buffer)
+            }
             video.decoded()
             // (to WebRTC too, as its own decoder would: nothing draws it)
             guard let self, let cb = self.callback else { return }
@@ -549,6 +588,10 @@ final class XboxDecoder: NSObject, RTCVideoDecoder, @unchecked Sendable {
             f.timeStamp = Int32(bitPattern: self.rtp)
             cb(f)
         }
+        // (threaded: no copies of the frame's bytes; still decoded before decode() returns, for WebRTC's timestamps)
+        g.fast = video.opts.threaded
+        g.stats = video.stats
+        gpu = g
     }
 
     // (Swift's name for -releaseDecoder)
@@ -572,13 +615,20 @@ final class XboxDecoder: NSObject, RTCVideoDecoder, @unchecked Sendable {
         guard !data.isEmpty else { return 0 }
         rtp = encodedImage.timeStamp
         renderMs = renderTimeMs
+        if let stats = video.stats {
+            stats.received(bytes: UInt64(data.count))
+            if missingFrames { stats.lost(count: 1) }
+        }
+        if missingFrames { video.needKeyframe?() }
         let ok: Bool = data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Bool in
             let p = raw.bindMemory(to: UInt8.self)
             guard let base = p.baseAddress else { return true }
             if video.cpu {
                 if cpuDecoder == nil { cpuDecoder = vit_sw_decoder_new() }
                 guard let d = cpuDecoder else { return true }
+                let t0 = ProcessInfo.processInfo.systemUptime
                 if vit_sw_decode(d, base, p.count) {
+                    if let stats = video.stats { CpuFrame.count(stats, d, since: t0) }
                     video.reader?.offer(CpuFrame(decoder: d))
                     video.decoded()
                     return true
@@ -589,6 +639,7 @@ final class XboxDecoder: NSObject, RTCVideoDecoder, @unchecked Sendable {
             makeGpu()
             return gpu?.decode(p) ?? false
         }
+        if !ok { video.needKeyframe?() }
         // (WEBRTC_VIDEO_CODEC_OK, WEBRTC_VIDEO_CODEC_ERROR: WebRTC then asks for a key frame)
         return ok ? 0 : -1
     }
