@@ -152,7 +152,7 @@ struct AreasPanel: View {
                 }
             }
             if !sel {
-                Muted(L("Translation: {where}", ("where", L(Self.placements.first { $0.0 == Cfg.s(a, "placement") }?.1 ?? ""))), small: true).padding(.top, 6)
+                Muted(L("Translation: {where}", ("where", Schema.options("placements").first { $0.0 == Cfg.s(a, "placement") }?.1 ?? "")), small: true).padding(.top, 6)
             } else {
                 areaForm(a, locked: locked)
             }
@@ -171,7 +171,7 @@ struct AreasPanel: View {
         let st = Cfg.styleOf(a, cfg.style())
         Group {
             Field(label: L("Translation")) {
-                Select(options: Self.placements.map { ($0.0, L("Translation: {where}", ("where", L($0.1)))) }, value: Cfg.s(a, "placement", "over")) { v in
+                Select(options: Schema.options("placements").map { ($0.0, L("Translation: {where}", ("where", $0.1))) }, value: Cfg.s(a, "placement", "over")) { v in
                     if v == "custom" { toCustom(a) } else { a["placement"] = v }
                     changed()
                 }
@@ -181,8 +181,7 @@ struct AreasPanel: View {
                        value: Cfg.s(a, "font_family")) { a["font_family"] = $0; changed() }
             }
             Field(label: L("Background")) {
-                Select(options: [("", L("Its text style's box")), ("none", L("None — outlined text, like game subtitles")), ("game", L("Game-style dark box"))],
-                       value: Cfg.s(a, "background")) { a["background"] = $0; changed() }
+                Select(options: Schema.options("backgrounds"), value: Cfg.s(a, "background")) { a["background"] = $0; changed() }
             }
             Check(label: L("Match the game's text size"), on: Cfg.b(a, "match_size", true)) { a["match_size"] = $0; changed() }
             Check(label: L("Only text centred in the picture (subtitles)"), on: Cfg.b(a, "centered_only")) { a["centered_only"] = $0; changed() }
@@ -210,15 +209,15 @@ struct AreasPanel: View {
         PosGrid(a: a, keys: ["x", "y", "w", "h"], changed: changed).disabled(locked)
         if Cfg.s(a, "placement") != "custom" {
             Field(label: L("Text sits")) {
-                Select(options: Self.textPos.map { ($0.0, L($0.1)) }, value: Cfg.s(a, "text_pos")) { a["text_pos"] = $0; changed() }
+                Select(options: Schema.options("text_pos"), value: Cfg.s(a, "text_pos")) { a["text_pos"] = $0; changed() }
             }
             .disabled(locked)
         } else {
             LabelText(L("Translation region")).padding(.top, 14)
             PosGrid(a: a, keys: ["out_x", "out_y", "out_w", "out_h"], changed: changed).disabled(locked)
             HStack(spacing: 8) {
-                Select(options: [("top", L("Text at the top")), ("middle", L("Text in the middle")), ("bottom", L("Text at the bottom"))], value: Cfg.s(a, "out_valign", "bottom")) { a["out_valign"] = $0; changed() }
-                Select(options: [("right", L("Right")), ("center", L("Centre")), ("left", L("Left"))], value: Cfg.s(a, "out_halign", "center")) { a["out_halign"] = $0; changed() }
+                Select(options: Schema.options("valign"), value: Cfg.s(a, "out_valign", "bottom")) { a["out_valign"] = $0; changed() }
+                Select(options: Schema.options("halign"), value: Cfg.s(a, "out_halign", "center")) { a["out_halign"] = $0; changed() }
             }
             .padding(.top, 8)
             .disabled(locked)
@@ -226,32 +225,24 @@ struct AreasPanel: View {
         fxForm(id)
     }
 
-    /** How the area's translation comes on screen (the desktop's fxFields): the player's own, a built-in
-     *  profile's areas too. */
+    /** How the area's translation comes on screen (the desktop's fxFields; the core's settings schema): the player's
+     *  own, a built-in profile's areas too. An item for one look of the profile is greyed out with the other, with its note. */
     @ViewBuilder private func fxForm(_ id: String) -> some View {
         let cfg = m.cfg
         let fx = cfg.fxOf(id)
         let cover = cfg.coverLook()
-        let set: (String, Any) -> Void = { key, v in cfg.setFx(id, key, v) }
         LabelText(L("Showing the translation")).padding(.top, 14)
-        Group {
-            Check(label: L("Black box at least as big as the game's text"), on: Cfg.b(fx, "cover_min")) { set("cover_min", $0) }.disabled(!cover)
-            Check(label: L("Black box as soon as the text appears, before its translation"), on: Cfg.b(fx, "cover_early")) { set("cover_early", $0) }.disabled(!cover)
-            if !cover { Muted(L("The black box is for the look \"Over the game's text\" (Game profile)."), small: true) }
-            Check(label: L("Lines stack up from the bottom line: the lines above are read only when the bottom one is there"), on: Cfg.b(fx, "stack_up")) { set("stack_up", $0) }
-            Check(label: L("Right above the stacked lines, moving up with them (with the subtitles and the bottom instructions as one block)"), on: Cfg.b(fx, "ride")) { set("ride", $0) }.disabled(cover)
-            if cover { Muted(L("Moving above the lines is for the look \"Above the game's text\" (Game profile)."), small: true) }
-        }
-        Group {
-            Check(label: L("A border in Vice City colours, to tell it apart"), on: Cfg.b(fx, "accent")) { set("accent", $0) }
-            Check(label: L("Only reviewed translations: a reading that matches none isn't shown"), on: Cfg.b(fx, "reviewed_only")) { set("reviewed_only", $0) }
-            Field(label: L("Fade in")) {
-                Select(options: [0, 100, 150, 250, 400, 600].map { ("\($0)", $0 == 0 ? L("Off") : "\($0) ms") }, value: "\(Int(Cfg.d(fx, "fade_ms")))") { set("fade_ms", Int($0) ?? 0) }
+        ForEach(Schema.items("fx").map { Cfg.s($0, "key") }, id: \.self) { key in
+            if let i = Schema.item("fx", key) {
+                let look = Cfg.s(i, "look")
+                let off = (look == "cover" && !cover) || (look == "above" && cover)
+                SchemaItem(item: i, value: fx[key]) { k, v in cfg.setFx(id, k, v) }.disabled(off)
+                if off && !Cfg.s(i, "off_note").isEmpty { Muted(L(Cfg.s(i, "off_note")), small: true) }
             }
         }
     }
 
-    /** The desktop's STYLE_FIELDS for one area: its own style from its first change on. */
+    /** The desktop's STYLE_FIELDS for one area (the core's settings schema): its own style from its first change on. */
     @ViewBuilder private func styleForm(_ a: NSMutableDictionary) -> some View {
         let s = Cfg.styleOf(a, m.cfg.style())
         let set: (String, Any) -> Void = { key, v in
@@ -259,24 +250,10 @@ struct AreasPanel: View {
             (a["style"] as? NSMutableDictionary)?[key] = v
             changed()
         }
-        let two: (Double) -> String = { String(format: "%.2f", $0) }
-        Group {
-        Field(label: L("Text size (px at 1080p; scales with the game window)")) {
-            KSlider(range: 10...96, step: 1, value: Cfg.d(s, "font_size", 26), format: { "\(Int($0)) px" }) { set("font_size", Int($0)) }
-        }
-        Check(label: L("Bold"), on: Cfg.b(s, "bold")) { set("bold", $0) }
-        Field(label: L("Line spacing")) { KSlider(range: 1...2.2, step: 0.05, value: Cfg.d(s, "line_height", 1.5), format: two) { set("line_height", ($0 * 100).rounded() / 100) } }
-        Field(label: L("Text color")) { ColorPick(value: Cfg.s(s, "text_color", "#ffffff")) { set("text_color", $0) } }
-        Check(label: L("Color highlighted words like the game does"), on: Cfg.b(s, "keep_colors", true)) { set("keep_colors", $0) }
-        Field(label: L("Box color")) { ColorPick(value: Cfg.s(s, "bg_color", "#000000")) { set("bg_color", $0) } }
-        }
-        Group {
-        Field(label: L("Box opacity")) { KSlider(range: 0...1, step: 0.05, value: Cfg.d(s, "bg_opacity", 0.65), format: two) { set("bg_opacity", ($0 * 100).rounded() / 100) } }
-        Field(label: L("Box padding")) { KSlider(range: 0...30, step: 1, value: Cfg.d(s, "padding", 10), format: { String(Int($0)) }) { set("padding", Int($0)) } }
-        Field(label: L("Box corner roundness")) { KSlider(range: 0...30, step: 1, value: Cfg.d(s, "radius", 10), format: { String(Int($0)) }) { set("radius", Int($0)) } }
-        Field(label: L("Text outline color")) { ColorPick(value: Cfg.s(s, "outline_color", "#000000")) { set("outline_color", $0) } }
-        Field(label: L("Text outline width")) { KSlider(range: 0...6, step: 0.5, value: Cfg.d(s, "outline_width", 0), format: two) { set("outline_width", $0) } }
-        Check(label: L("Text shadow"), on: Cfg.b(s, "shadow")) { set("shadow", $0) }
+        ForEach(Schema.items("style").map { Cfg.s($0, "key") }, id: \.self) { key in
+            if let i = Schema.item("style", key) {
+                SchemaItem(item: i, value: Cfg.has(s, key) ? s[key] : nil) { k, v in set(k, v) }
+            }
         }
         if Cfg.has(a, "style") {
             KButton(L("Reset to defaults")) {
@@ -313,20 +290,6 @@ struct AreasPanel: View {
         selected = id
         cfg.touched("areas")
     }
-
-    static let placements: [(String, String)] = [
-        ("under_text", "Below the game's text box (same left edge, at most its width)"),
-        ("above_text", "Just above the game's text (centred on it)"),
-        ("above", "Above the area"), ("below", "Below the area"), ("right", "To the right"), ("left", "To the left"),
-        ("over", "On top of the area"), ("custom", "Custom position (drag it in the preview)"),
-    ]
-
-    static let textPos: [(String, String)] = [
-        ("", "Automatic for this placement"),
-        ("top-left", "Top left"), ("top-center", "Top centre"), ("top-right", "Top right"),
-        ("middle-left", "Middle left"), ("middle-center", "Middle centre"), ("middle-right", "Middle right"),
-        ("bottom-left", "Bottom left"), ("bottom-center", "Bottom centre"), ("bottom-right", "Bottom right"),
-    ]
 }
 
 /** Four percentage fields for a rectangle kept as fractions (the desktop's posGrid). */
@@ -336,7 +299,7 @@ struct PosGrid: View {
     let keys: [String]
     let changed: () -> Void
 
-    private static let labels = ["Left %", "Top %", "Width %", "Height %"]
+    private static let labels = Schema.strings("pos_labels").count == 4 ? Schema.strings("pos_labels") : ["Left %", "Top %", "Width %", "Height %"]
 
     var body: some View {
         HStack(spacing: 6) {
@@ -430,36 +393,11 @@ struct PagesPanel: View {
     /**
      * What's translated (as the desktop's Game pages): the core lists the game's switches (page_options "groups"),
      * each one thing — a read area, a switch of the game's pages, or a setting such as the phone's — under a
-     * heading ("group"). Their names and notes, and the headings', here (GTA VI's).
+     * heading ("group"). Their names and notes, and the headings', from the core's settings schema.
      */
-    private static let contentGroups: [(String, String)] = [
-        ("phone", "Phone translations"),
-        ("menus", "Pause menu and map"),
-        ("notices", "Help, instructions and notices"),
-        ("screens", "Other screens"),
-    ]
+    private static var contentGroups: [(String, String)] { Schema.list("content_groups").map { (Cfg.s($0, "id"), Cfg.s($0, "title")) } }
 
-    private static let contentText: [String: (String, String)] = [
-        "phone_text": ("WhatUp chats", "The phone's chats, translated on a second phone beside it."),
-        "phone_bubble": ("Message bubble", "A new message's bubble at the bottom right, translated above it."),
-        "pause_home": ("First page and Game page", "The menu's first page (Map, Game, Store, Help…), saving and loading, and their questions."),
-        "pause_map": ("Map", "The objective card at the top left of the map."),
-        "pause_map_index": ("Map index", "The map's list on the left: Personal, Story, Robberies and the rest."),
-        "pause_map_box": ("Map place box", "The box of the place or mission under the cursor, drawn again under it."),
-        "pause_map_buttons": ("Map buttons", "The map's buttons at the bottom right: Recenter, 2D view, Add marker and the rest."),
-        "pause_brief": ("Brief", "The Brief tab: what was said, help texts and objectives so far."),
-        "pause_jason_lucia": ("Jason & Lucia", "The Jason & Lucia tab."),
-        "pause_progress": ("Progress and stats", "The Progress tab's cards and the stats pages."),
-        "pause_help": ("Help pages", "The Help menu's pages: Basics, Inventory, Vehicles and the rest."),
-        "pause_settings": ("Settings pages", "The settings: controls, display, audio and the rest."),
-        "pause_tabs": ("Tab names and buttons", "The row of tabs at the top and the buttons at the bottom right of every page."),
-        "help": ("Help box", "The help box at the top left."),
-        "instructions": ("Instructions", "The instructions under the subtitles."),
-        "game_notices": ("Game notices", "The game's notices, like “Controller disconnected”."),
-        "wasted": ("Wasted and Busted", "The big “wasted” when you die and “busted” when you're arrested."),
-        "mission_failed": ("Mission failed", "The “failed” page when a mission is lost: its reason and buttons."),
-        "weapon_wheel": ("Weapon wheel", "The weapon and item wheel: its tabs, the selected item and its stats."),
-    ]
+    private static func contentText(_ id: String) -> NSDictionary? { Schema.obj("content_switches")[id] as? NSDictionary }
 
     private static func strings(_ g: NSDictionary, _ key: String) -> [String] {
         ((g[key] as? NSArray) ?? []).compactMap { $0 as? String }
@@ -469,7 +407,7 @@ struct PagesPanel: View {
     private var groups: [NSDictionary] {
         let headings = Set(Self.contentGroups.map { $0.0 })
         return ((script?["groups"] as? NSArray) ?? []).compactMap { $0 as? NSDictionary }
-            .filter { Self.contentText[Cfg.s($0, "id")] != nil && headings.contains(Cfg.s($0, "group")) }
+            .filter { Self.contentText(Cfg.s($0, "id")) != nil && headings.contains(Cfg.s($0, "group")) }
     }
 
     private var options: [NSDictionary] {
@@ -546,9 +484,9 @@ struct PagesPanel: View {
             ForEach(headings(gs), id: \.0) { h in
                 Text(L(h.1)).font(k.font(k.base, .bold)).foregroundColor(k.text).padding(.top, 14)
                 ForEach(Array(gs.filter { Cfg.s($0, "group") == h.0 }.enumerated()), id: \.offset) { _, g in
-                    let text = Self.contentText[Cfg.s(g, "id")] ?? ("", "")
-                    Check(label: L(text.0), on: groupOn(g)) { setGroup(g, $0) }
-                    Muted(L(text.1), small: true)
+                    let words = Self.contentText(Cfg.s(g, "id"))
+                    Check(label: L(Cfg.s(words, "name")), on: groupOn(g)) { setGroup(g, $0) }
+                    Muted(L(Cfg.s(words, "about")), small: true)
                 }
             }
             KButton(L("Dialogue only"), full: false) {

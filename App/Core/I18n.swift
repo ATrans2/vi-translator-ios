@@ -2,9 +2,9 @@ import Foundation
 
 /**
  * The interface's words, as the desktop and Android apps': each phrase is looked up by its English
- * text in the desktop's dictionaries (i18n/<code>.json, 33 languages), then in the phone's own
- * (i18n-phone/<code>.json, what only the phone apps say) and the iPhone's (i18n-ios/<code>.json,
- * what only this app says); a phrase missing from all stays English. {name} placeholders are filled.
+ * text in the shared core's dictionaries (uiPhrases: the desktop's, then the phone apps' and this
+ * app's own, all kept in vi-translator-client-core); a phrase missing from them stays English.
+ * {name} placeholders are filled.
  */
 enum I18n {
     struct UiLang: Hashable {
@@ -23,16 +23,10 @@ enum I18n {
     /** Arabic-script interfaces use the desktop's Tajawal font */
     static var arabicScript: Bool { ["ar", "fa", "ur"].contains(code) }
 
-    static func load(_ wanted: String, bundle: Bundle = .main) {
-        if langs.count == 1 { langs = readLangs(bundle) }
+    static func load(_ wanted: String) {
+        if langs.count == 1 { langs = readLangs() }
         code = langs.first { $0.code == wanted }?.code ?? "en"
-        if code == "en" {
-            dict = [:]
-        } else {
-            dict = read(bundle, "i18n", code)
-                .merging(read(bundle, "i18n-phone", code)) { _, b in b }
-                .merging(read(bundle, "i18n-ios", code)) { _, b in b }
-        }
+        dict = code == "en" ? [:] : read(code)
     }
 
     /** The interface language for a phone whose own language is [locale] (the desktop's choice for a new install). */
@@ -54,21 +48,13 @@ enum I18n {
 
     static func lookup(_ en: String) -> String { dict[en] ?? en }
 
-    private static func readLangs(_ bundle: Bundle) -> [UiLang] {
-        guard let url = bundle.url(forResource: "languages", withExtension: "json", subdirectory: "i18n"),
-              let data = try? Data(contentsOf: url),
-              let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
-            return [UiLang(code: "en", name: "English", rtl: false)]
-        }
-        return arr.compactMap { o in
-            guard let c = o["code"] as? String, let n = o["name"] as? String else { return nil }
-            return UiLang(code: c, name: n, rtl: (o["rtl"] as? Bool) ?? false)
-        }
+    private static func readLangs() -> [UiLang] {
+        let l = uiLanguages().map { UiLang(code: $0.code, name: $0.name, rtl: $0.rtl) }
+        return l.isEmpty ? [UiLang(code: "en", name: "English", rtl: false)] : l
     }
 
-    private static func read(_ bundle: Bundle, _ dir: String, _ code: String) -> [String: String] {
-        guard let url = bundle.url(forResource: code, withExtension: "json", subdirectory: dir),
-              let data = try? Data(contentsOf: url),
+    private static func read(_ code: String) -> [String: String] {
+        guard let data = uiPhrases(lang: code, platform: "ios").data(using: .utf8),
               let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
         return o.compactMapValues { $0 as? String }
     }

@@ -128,7 +128,7 @@ struct PlayPanel: View {
         let sourceNote = console == "ps5" && !Ps5.available ? L("PS Remote Play isn't in this build of the app.") : (m.state == .reading ? L("Reading the game") : "")
         let langCode = m.cfg.str("target_lang", "ar")
         let lang = m.core?.language(langCode)
-        let engine = TranslatorPanel.engineName(m.cfg.str("engine", "local"))
+        let engine = Schema.engineName(m.cfg.str("engine", "local"))
         let names = m.cfg.areaList().filter { Cfg.b($0, "enabled", true) }.map { Cfg.s($0, "name") }.joined(separator: ", ")
         return VStack(spacing: 10) {
             glanceCard(Icon.source, L("Picture source"), source, sourceNote) { m.go("source") }

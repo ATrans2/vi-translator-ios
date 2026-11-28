@@ -3513,6 +3513,73 @@ public func FfiConverterTypeTvInfo_lower(_ value: TvInfo) -> RustBuffer {
 
 
 /**
+ * An interface language (the app's own words, not the game's: see `languages`).
+ */
+public struct UiLanguage: Equatable, Hashable {
+    public var code: String
+    /**
+     * its own name ("العربية")
+     */
+    public var name: String
+    public var rtl: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(code: String, 
+        /**
+         * its own name ("العربية")
+         */name: String, rtl: Bool) {
+        self.code = code
+        self.name = name
+        self.rtl = rtl
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension UiLanguage: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeUiLanguage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UiLanguage {
+        return
+            try UiLanguage(
+                code: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                rtl: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: UiLanguage, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.code, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterBool.write(value.rtl, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUiLanguage_lift(_ buf: RustBuffer) throws -> UiLanguage {
+    return try FfiConverterTypeUiLanguage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUiLanguage_lower(_ value: UiLanguage) -> RustBuffer {
+    return FfiConverterTypeUiLanguage.lower(value)
+}
+
+
+/**
  * A network candidate: its line ("candidate:…"), mid and m-line index.
  */
 public struct XboxCandidate: Equatable, Hashable {
@@ -4535,6 +4602,30 @@ fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
+    typealias SwiftType = Data?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterData.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterData.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypePsLinkedConsole: FfiConverterRustBuffer {
     typealias SwiftType = PsLinkedConsole?
 
@@ -4809,6 +4900,31 @@ fileprivate struct FfiConverterSequenceTypeTvInfo: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeUiLanguage: FfiConverterRustBuffer {
+    typealias SwiftType = [UiLanguage]
+
+    public static func write(_ value: [UiLanguage], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeUiLanguage.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [UiLanguage] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [UiLanguage]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeUiLanguage.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeXboxCandidate: FfiConverterRustBuffer {
     typealias SwiftType = [XboxCandidate]
 
@@ -5004,6 +5120,65 @@ public func psnRefusalIn(address: String) -> String  {
         uniffiCallStatus in
     uniffi_vi_translator_ffi_fn_func_psn_refusal_in(
         FfiConverterString.lower(address),uniffiCallStatus
+    )
+})
+}
+/**
+ * The settings menus, described for one app ("android", "ios", "desktop"): JSON, see the core's
+ * settings_schema.rs. The apps draw their settings screens from it.
+ */
+public func settingsSchema(platform: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_settings_schema(
+        FfiConverterString.lower(platform),uniffiCallStatus
+    )
+})
+}
+/**
+ * A bundled font file's bytes (one of `ui_font_files`), None for any other name.
+ */
+public func uiFont(file: String) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_ui_font(
+        FfiConverterString.lower(file),uniffiCallStatus
+    )
+})
+}
+/**
+ * The fonts bundled with the core, by file name ("Tajawal-Regular.ttf" …): what the app draws its
+ * Arabic and its font previews with (`ui_font`), without copies of its own.
+ */
+public func uiFontFiles() -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_ui_font_files(uniffiCallStatus
+    )
+})
+}
+/**
+ * The interface languages, English first (the desktop's list).
+ */
+public func uiLanguages() -> [UiLanguage]  {
+    return try!  FfiConverterSequenceTypeUiLanguage.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_ui_languages(uniffiCallStatus
+    )
+})
+}
+/**
+ * The interface's phrases in a language, as a JSON object keyed by the English phrase:
+ * `{"Live translations": "الترجمات المباشرة", …}`. `platform`: "android" or "ios" (the desktop's
+ * phrases, the phone apps' and the app's own), "desktop" (the desktop's alone). `{}` for English;
+ * a phrase it doesn't have stays English.
+ */
+public func uiPhrases(lang: String, platform: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_func_ui_phrases(
+        FfiConverterString.lower(lang),
+        FfiConverterString.lower(platform),uniffiCallStatus
     )
 })
 }
@@ -5217,6 +5392,21 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_func_psn_refusal_in() != 4647) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_settings_schema() != 29693) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_ui_font() != 8634) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_ui_font_files() != 1769) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_ui_languages() != 21782) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_func_ui_phrases() != 56010) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_func_xbox_authorization_request() != 41989) {

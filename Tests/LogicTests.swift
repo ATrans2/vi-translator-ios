@@ -75,9 +75,27 @@ final class LogicTests: XCTestCase {
 
     func testEveryLanguageHasItsDictionary() {
         I18n.load("en")
+        // (the shared core's: the desktop's phrases, the phone apps' and this app's own)
         for l in I18n.langs where l.code != "en" {
-            XCTAssertNotNil(Bundle.main.url(forResource: l.code, withExtension: "json", subdirectory: "i18n"), l.code)
+            XCTAssertGreaterThan(uiPhrases(lang: l.code, platform: "ios").count, 1000, l.code)
         }
+        I18n.load("ar")
+        XCTAssertNotEqual(L("Keep every snapshot in Photos"), "Keep every snapshot in Photos")
+        I18n.load("en")
+    }
+
+    func testTheSettingsMenusComeFromTheCore() {
+        XCTAssertFalse(Schema.items("timing").isEmpty)
+        XCTAssertEqual(Cfg.d(Schema.item("timing", "interval_ms"), "min"), 100)
+        XCTAssertEqual(Cfg.s(Schema.item("snapshot", "snap_save"), "label"), "Keep every snapshot in Photos")
+        XCTAssertEqual(Schema.list("engines").first.map { Cfg.s($0, "name") }, "Translation memory only")
+        XCTAssertTrue(Schema.holds([["key": "engine", "in": ["claude", "openai"]]] as NSArray) { _ in "claude" })
+        XCTAssertFalse(Schema.holds([["key": "fps_badge", "in": [true]]] as NSArray) { _ in NSNumber(value: false) })
+        let c = Cfg(core: nil)
+        c.set(Cfg.parse(#"{"fx_view":{"subtitles":{"fade_ms":150}}}"#))
+        XCTAssertEqual(Cfg.b(c.fxOf("subtitles"), "stack_up"), true)
+        XCTAssertEqual(Cfg.b(c.fxOf("help"), "stack_up"), false)
+        XCTAssertEqual(Cfg.d(c.fxOf("subtitles"), "fade_ms"), 150)
     }
 
     func testSettingsJsonKeepsNestedChangesInPlace() {
@@ -100,6 +118,8 @@ final class LogicTests: XCTestCase {
     }
 
     func testFontsAreBundled() {
+        // (the shared core's fonts, registered before the first screen)
+        Fonts.register()
         XCTAssertNotNil(UIFont(name: "Tajawal-Bold", size: 12))
         XCTAssertNotNil(UIFont(name: "Tajawal-Regular", size: 12))
         XCTAssertFalse(UIFont.fontNames(forFamilyName: "Lalezar").isEmpty)
