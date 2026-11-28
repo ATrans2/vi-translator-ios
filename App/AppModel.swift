@@ -97,6 +97,8 @@ final class AppModel: ObservableObject {
         cfg = Cfg(core: c)
         mode = UserDefaults.standard.string(forKey: "vitMode") ?? Prefs.lastMode
         tab = UserDefaults.standard.string(forKey: "vitTab") ?? "source"
+        // (the core's fonts and words, before the first screen)
+        Fonts.register()
         I18n.load(Prefs.uiLanguage.isEmpty ? "en" : Prefs.uiLanguage)
         uiLang = I18n.code
         cfg.changed = { [weak self] in self?.rev += 1 }

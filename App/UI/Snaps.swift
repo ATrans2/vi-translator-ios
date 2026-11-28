@@ -61,7 +61,7 @@ enum Snaps {
     static func info(_ snap: NSDictionary) -> String {
         let blocks = (snap["blocks"] as? NSArray)?.count ?? 0
         let s = String(format: "%.1f", Cfg.d(snap, "ms") / 1000)
-        let service = TranslatorPanel.engineName(Cfg.s(snap, "service"))
+        let service = Schema.engineName(Cfg.s(snap, "service"))
         if !Cfg.s(snap, "translated_image").isEmpty { return L("Translated by {service} in {s} s", ("service", service), ("s", s)) }
         if blocks > 0 { return L("{n} text block(s) translated by {service} in {s} s", ("n", blocks), ("service", service), ("s", s)) }
         return L("No text found on the picture.")

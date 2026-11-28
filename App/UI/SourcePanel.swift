@@ -118,37 +118,30 @@ struct SourcePanel: View {
     }
 }
 
-/** The desktop's Timing form: what is read how often, and how long text must settle. */
+/** The desktop's Timing form (the core's settings schema): what is read how often, and how long text must settle. */
 struct TimingForm: View {
     @EnvironmentObject var m: AppModel
 
-    private static let fields: [(String, String, Double, Double, Double, String)] = [
-        ("capture_fps", "Frames captured for reading text (per second)", 1, 30, 1, "Full-size frames used for reading text, game pages and saved frames. Also how often the pause menu checks whether its text changed. 12 is plenty; more costs CPU, especially at 4K. From OBS, about 12 is the most it can deliver."),
-        ("interval_ms", "How often areas are read (ms)", 100, 1000, 50, "Lower = faster reaction, more CPU."),
-        ("stable_ms", "Wait for text to settle before translating (ms)", 0, 1500, 50, "Avoids translating half-faded lines."),
-        ("clear_after_ms", "Treat the English as gone after (ms)", 200, 3000, 100, "Ignores short OCR blinks. The translation then stays as long as the English was on screen, and switches to the next line as soon as it is ready."),
-    ]
-    // the last three: the game profile's timing unless the player chose their own (as the desktop)
-    private static let timed = ["interval_ms", "stable_ms", "clear_after_ms"]
-
     var body: some View {
         let cfg = m.cfg
+        let items = Schema.items("timing")
+        // the timed ones: the game profile's timing unless the player chose their own (as the desktop)
+        let timed = items.filter { Cfg.b($0, "timed") }.map { Cfg.s($0, "key") }
         let game = cfg.activeProfile()?["timing"] as? NSDictionary ?? NSDictionary()
-        let gameHas = Self.timed.contains { Cfg.d(game, $0) > 0 }
+        let gameHas = timed.contains { Cfg.d(game, $0) > 0 }
         func inUse(_ key: String) -> Double {
             cfg.bool("timing_custom") || Cfg.d(game, key) <= 0 ? cfg.num(key) : Cfg.d(game, key)
         }
         return VStack(alignment: .leading, spacing: 0) {
-            ForEach(Self.fields, id: \.0) { f in
-                let v = Self.timed.contains(f.0) ? inUse(f.0) : cfg.num(f.0, 12)
-                Field(label: L(f.1), help: L(f.5)) {
-                    KSlider(range: f.2...f.3, step: f.4, value: v, format: { String(Int($0)) }) { x in
-                        if Self.timed.contains(f.0) && !cfg.bool("timing_custom") {
-                            for t in Self.timed { cfg.c[t] = inUse(t) }
+            ForEach(items.map { Cfg.s($0, "key") }, id: \.self) { key in
+                if let i = Schema.item("timing", key) {
+                    SchemaItem(item: i, value: timed.contains(key) ? inUse(key) : cfg.value(key)) { _, x in
+                        if timed.contains(key) && !cfg.bool("timing_custom") {
+                            for t in timed { cfg.c[t] = inUse(t) }
                             cfg.put("timing_custom", true)
-                            for t in Self.timed { cfg.touched(t) }
+                            for t in timed { cfg.touched(t) }
                         }
-                        cfg.put(f.0, Int(x))
+                        cfg.put(key, x)
                     }
                 }
             }
