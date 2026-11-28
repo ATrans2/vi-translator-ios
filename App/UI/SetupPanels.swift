@@ -17,6 +17,12 @@ struct ShowPanel: View {
     @State private var codeFor: CodeTarget?
     @State private var typing = false
     @State private var forgetting: TvInfo?
+    /**
+     * The connected TVs asked again every few seconds: a TV shows "Connected" once it loads this
+     * phone's page, a moment after it was connected here (read once, the list kept saying "Not
+     * connected now" while the TV said it was).
+     */
+    private let tvTimer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     struct CodeTarget: Identifiable {
         let address: String
@@ -115,6 +121,7 @@ struct ShowPanel: View {
             listTvs()
             updateLan()
         }
+        .onReceive(tvTimer) { _ in listTvs() }
         .sheet(item: $codeFor) { t in
             CodeSheet(target: t) {
                 codeFor = nil
@@ -156,8 +163,9 @@ struct ShowPanel: View {
         m.io.async {
             let tvs = core.pairedTvs()
             DispatchQueue.main.async {
-                connected = tvs
-                m.tvCount = tvs.count
+                // (redrawn only when something changed: this runs every 2 s)
+                if connected != tvs { connected = tvs }
+                if m.tvCount != tvs.count { m.tvCount = tvs.count }
             }
         }
     }
