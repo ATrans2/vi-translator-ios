@@ -29,7 +29,6 @@ struct Ps5LinkView: View {
     @State private var browser = false
     @State private var toast: String?
     @State private var askUnlink = false
-    @State private var resolution = Prefs.psResolution
     @State private var screenOff = Prefs.screenOff
     @State private var phoneVolume = Prefs.phoneVolume
 
@@ -353,9 +352,12 @@ struct Ps5LinkView: View {
             }
             .padding(.top, 12)
             Field(label: L("Stream quality"), help: L("1080p reads small text best; 720p for a slower home network.")) {
-                Select(options: [("1080", "1080p"), ("720", "720p")], value: String(resolution)) { v in
-                    resolution = Int(v) ?? 720
-                    Prefs.psResolution = resolution
+                // (config.json's ps5_resolution, as Streaming's)
+                Select(options: [("1080", "1080p"), ("720", "720p")], value: String(StreamOpts.ps5Resolution(m.cfg))) { v in
+                    let r = Int(v) ?? 720
+                    Prefs.psResolution = r
+                    m.cfg.put("ps5_resolution", r)
+                    m.rev += 1
                 }
             }
             Check(label: L("Keep translating with the screen off"), on: screenOff) {

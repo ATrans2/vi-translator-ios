@@ -677,6 +677,14 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 public protocol EngineProtocol: AnyObject, Sendable {
     
     /**
+     * Moves the PS5 and Xbox stream resolutions the app kept in its own settings (before they were
+     * shared, config.json's `ps5_resolution` / `xbox_resolution`) in, once: call it after `new`
+     * with the app's saved values (0 when it has none: the app's defaults, 720p for the PS5 and
+     * 1080p for the Xbox on a phone). Later calls change nothing. Saved when anything moved.
+     */
+    func adoptStreamResolutions(ps5: UInt32, xbox: UInt32) throws 
+    
+    /**
      * The settings, as JSON (the desktop's config.json; with its keys and passwords).
      */
     func configJson()  -> String
@@ -912,6 +920,22 @@ public convenience init(dataDir: String, dbDir: String, recognizer: TextRecogniz
 
     
 
+    
+    /**
+     * Moves the PS5 and Xbox stream resolutions the app kept in its own settings (before they were
+     * shared, config.json's `ps5_resolution` / `xbox_resolution`) in, once: call it after `new`
+     * with the app's saved values (0 when it has none: the app's defaults, 720p for the PS5 and
+     * 1080p for the Xbox on a phone). Later calls change nothing. Saved when anything moved.
+     */
+open func adoptStreamResolutions(ps5: UInt32, xbox: UInt32)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_engine_adopt_stream_resolutions(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(ps5),
+        FfiConverterUInt32.lower(xbox),uniffiCallStatus
+    )
+}
+}
     
     /**
      * The settings, as JSON (the desktop's config.json; with its keys and passwords).
@@ -6174,6 +6198,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_func_xbox_stereo() != 26705) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_engine_adopt_stream_resolutions() != 11581) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_method_engine_config_json() != 56986) {

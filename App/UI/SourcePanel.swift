@@ -123,23 +123,20 @@ struct SourcePanel: View {
 
 /**
  * Streaming (the core's settings schema): how the console's stream is asked for, decoded and read,
- * for the PS5 and the app's own Xbox stream. The Xbox's picture is the console's choice (H.264, its
- * frame rate and bitrate): those items are the PS5's only. The decoder is always VideoToolbox here
- * (the phone's hardware decoder: iOS has no other for the picture on screen), so it isn't offered;
- * the resolution stays each console's own setting (Ps5LinkView, XboxLinkView), as before.
+ * for the PS5 and the app's own Xbox stream, each console's resolution with it (the same setting
+ * as in its Setup above). The Xbox's picture is otherwise the console's choice (H.264, its frame
+ * rate and bitrate): those items are the PS5's only.
  */
 struct StreamingSettings: View {
     let console: String
 
-    static let psOnly: Set<String> = ["stream_codec", "stream_fps", "stream_bitrate_kbps"]
-    /** the decoder (VideoToolbox only), and the resolution: each console's own, in its Setup (PS5: 720p by default, Xbox: 1080p) */
-    static let notHere: Set<String> = ["stream_decoder", "stream_resolution"]
+    static let psOnly: Set<String> = ["ps5_resolution", "stream_codec", "stream_fps", "stream_bitrate_kbps"]
 
     var body: some View {
         if (console == "ps5" || (console == "xbox" && !Prefs.xboxWebPlayer)) && !Schema.items("streaming").isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 H3(L(Schema.title("streaming") ?? "Streaming"))
-                ConfigItems(section: "streaming", except: console == "ps5" ? StreamingSettings.notHere : StreamingSettings.notHere.union(StreamingSettings.psOnly))
+                ConfigItems(section: "streaming", except: console == "ps5" ? ["xbox_resolution"] : StreamingSettings.psOnly)
             }
         }
     }

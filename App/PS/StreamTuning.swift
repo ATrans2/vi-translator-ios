@@ -29,17 +29,21 @@ struct StreamOpts {
     /** after lost frames or a frame the decoder refused, a key frame is asked for at once (not at most once a second) */
     var fastRecovery = false
 
-    /** the PS5's frames a second before the setting existed (the app asked for 30) */
+    /** the PS5's frames a second on a phone unless chosen (the core's default; the app asked for 30 before the setting) */
     static let iosFps = 30
 
     /**
-     * The core's stream_fps default is 60, but this app asked the PS5 for 30 before the setting: once,
-     * on the first run with it, the settings get 30 (the player can choose 60 from then on). Main thread.
+     * The streams' resolutions, config.json's ps5_resolution and xbox_resolution (Setup and Streaming
+     * edit them); before the core has them (0), this app's own saved ones: PS5 720p, Xbox 1080p.
      */
-    static func migrateFps(_ cfg: Cfg) {
-        guard !UserDefaults.standard.bool(forKey: "stream_fps_moved") else { return }
-        UserDefaults.standard.set(true, forKey: "stream_fps_moved")
-        cfg.put("stream_fps", iosFps)
+    static func ps5Resolution(_ cfg: Cfg) -> Int {
+        let v = Int(cfg.num("ps5_resolution"))
+        return v == 1080 || v == 720 ? v : Prefs.psResolution
+    }
+
+    static func xboxResolution(_ cfg: Cfg) -> Int {
+        let v = Int(cfg.num("xbox_resolution"))
+        return v == 1080 || v == 720 ? v : Prefs.xboxResolution
     }
 
     /** (main thread) */
@@ -50,7 +54,7 @@ struct StreamOpts {
         o.readFps = max(0, min(60, Int(cfg.num("stream_read_fps"))))
         o.hardware = cfg.str("stream_decoder", "hardware") != "software"
         o.h265 = cfg.str("stream_codec", "h264") == "h265"
-        // (not set: the app's own default, 30; see migrateFps)
+        // (the core's default on a phone is 30, as this app asked for before the setting)
         if let n = cfg.value("stream_fps") as? NSNumber {
             o.fps = n.intValue >= 60 ? 60 : 30
         }

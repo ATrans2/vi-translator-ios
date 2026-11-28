@@ -127,13 +127,18 @@ final class AppModel: ObservableObject {
         let cfg = self.cfg
         let core = self.core
         io.async {
+            // (the streams' resolutions were this app's own settings: the core takes them in, once)
+            do {
+                try core?.engine.adoptStreamResolutions(ps5: UInt32(clamping: Prefs.savedPsResolution ?? 0), xbox: UInt32(clamping: Prefs.savedXboxResolution ?? 0))
+            } catch {
+                NSLog("the stream resolutions weren't taken in: \(error)")
+            }
             let json = cfg.loadBlocking()
             // The TV page is served while the app runs (as the PC app does while open): a connected
             // TV finds the phone at once, and shows the translations when translating starts.
             do { try core?.startServer() } catch { NSLog("the TV page couldn't start: \(error)") }
             DispatchQueue.main.async { [self] in
                 cfg.set(json)
-                StreamOpts.migrateFps(cfg)
                 // the interface language and the theme are the desktop's settings; the phone's language picks the first
                 var lang = cfg.str("ui_lang")
                 if lang.isEmpty {
@@ -389,7 +394,7 @@ final class AppModel: ObservableObject {
             self.psCantDisplay = cant
         }
         stream = st
-        st.start(height: Prefs.psResolution, sound: Prefs.screenOff)
+        st.start(height: StreamOpts.ps5Resolution(cfg), sound: Prefs.screenOff)
     }
 
     /**
@@ -408,7 +413,7 @@ final class AppModel: ObservableObject {
     private func startXboxStream(_ console: XboxConsole, _ r: Reader) {
         let opts = StreamOpts.current(cfg)
         r.maxFps = opts.readFps
-        let st = XboxStream(console: console, resolution: Prefs.xboxResolution, reader: r, sound: Prefs.screenOff, opts: opts)
+        let st = XboxStream(console: console, resolution: StreamOpts.xboxResolution(cfg), reader: r, sound: Prefs.screenOff, opts: opts)
         VideoOut.shared.meter = st.stats
         st.onState = { [weak self] s, d in
             guard let self, self.xstream === st else { return }
