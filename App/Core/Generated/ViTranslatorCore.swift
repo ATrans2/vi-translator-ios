@@ -4490,6 +4490,11 @@ public struct XboxHomeCheck: Equatable, Hashable {
      * milliseconds until the next check
      */
     public var nextMs: UInt32
+    /**
+     * this check, for the status line: the app in front, "none" when the console names none, or the
+     * error asking for it (e.g. "HTTP 403 from xccs.xboxlive.com")
+     */
+    public var result: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -4502,11 +4507,16 @@ public struct XboxHomeCheck: Equatable, Hashable {
          */focus: String?, 
         /**
          * milliseconds until the next check
-         */nextMs: UInt32) {
+         */nextMs: UInt32, 
+        /**
+         * this check, for the status line: the app in front, "none" when the console names none, or the
+         * error asking for it (e.g. "HTTP 403 from xccs.xboxlive.com")
+         */result: String) {
         self.action = action
         self.paused = paused
         self.focus = focus
         self.nextMs = nextMs
+        self.result = result
     }
 
     
@@ -4528,7 +4538,8 @@ public struct FfiConverterTypeXboxHomeCheck: FfiConverterRustBuffer {
                 action: FfiConverterTypeXboxHomeAction.read(from: &buf), 
                 paused: FfiConverterBool.read(from: &buf), 
                 focus: FfiConverterOptionString.read(from: &buf), 
-                nextMs: FfiConverterUInt32.read(from: &buf)
+                nextMs: FfiConverterUInt32.read(from: &buf), 
+                result: FfiConverterString.read(from: &buf)
         )
     }
 
@@ -4537,6 +4548,7 @@ public struct FfiConverterTypeXboxHomeCheck: FfiConverterRustBuffer {
         FfiConverterBool.write(value.paused, into: &buf)
         FfiConverterOptionString.write(value.focus, into: &buf)
         FfiConverterUInt32.write(value.nextMs, into: &buf)
+        FfiConverterString.write(value.result, into: &buf)
     }
 }
 
