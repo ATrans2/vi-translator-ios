@@ -35,6 +35,31 @@ enum {
 	 * it can't, 0 when it can again. The stream stays up meanwhile.
 	 */
 	VIT_PS_EVENT_CANT_DISPLAY = 4,
+	/**
+	 * just before VIT_PS_EVENT_QUIT when the session request failed: value, why (VIT_PS_SR_*, read
+	 * from chiaki's log); text, the PS5's own code ("0x80108b09"), when it gave one (may be NULL)
+	 */
+	VIT_PS_EVENT_REQUEST_FAILED = 5,
+};
+
+/** Why the PS5 didn't start Remote Play (VIT_PS_EVENT_REQUEST_FAILED's value). */
+enum {
+	/** nothing answered at the address: the PS5 off or in rest mode, another network, or a new address */
+	VIT_PS_SR_NO_ANSWER = 1,
+	/** it answered, then didn't reply to the request */
+	VIT_PS_SR_NO_REPLY = 2,
+	/** Remote Play is in use (another device, or the session just lost) (0x80108b10) */
+	VIT_PS_SR_IN_USE = 3,
+	/** Remote Play crashed on the PS5 (0x80108b15) */
+	VIT_PS_SR_CRASHED = 4,
+	/** the Remote Play versions don't match (0x80108b11) */
+	VIT_PS_SR_VERSION = 5,
+	/** the PS5 doesn't accept this device's registration any more (0x80108b09) */
+	VIT_PS_SR_NOT_REGISTERED = 6,
+	/** the PS5 doesn't know the PSN account it was registered with (0x80108b02) */
+	VIT_PS_SR_BAD_ACCOUNT = 7,
+	/** refused with another code (the event's text) */
+	VIT_PS_SR_REFUSED = 8,
 };
 
 /** On chiaki's threads. */

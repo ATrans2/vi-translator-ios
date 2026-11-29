@@ -49,6 +49,10 @@ final class AppModel: ObservableObject {
     @Published var askPin: Bool?
     /** the PS5 says it can't stream what it shows now (a screen or game that blocks Remote Play) */
     @Published var psCantDisplay = false
+    /** what to do about the last failure (why the PS5 refused Remote Play), under "No picture yet" */
+    @Published var failHelp: String?
+    /** the PS5 didn't answer: it is being woken and looked for on the network before Start is tried again */
+    @Published var psWaking = false
     /** the Xbox's stream paused while the console shows Home (so the game keeps HDR and Atmos on the TV) */
     @Published var xboxHome = false
     /** the Xbox player, open to play and translate, or only to sign in (Setup) */
@@ -296,7 +300,9 @@ final class AppModel: ObservableObject {
         switch state {
         case .idle: return coreStatus ?? (core == nil ? L("Stopped: {reason}", ("reason", coreError ?? "")) : L("Ready"))
         case .starting: return L("Starting…")
-        case .connecting: return source == .xboxStream || (source == nil && Prefs.console == "xbox") ? L("Connecting to the Xbox…") : L("Connecting to the PS5…")
+        case .connecting:
+            if psWaking { return L("Waking {name}…", ("name", Ps5.saved?.name ?? "PS5")) }
+            return source == .xboxStream || (source == nil && Prefs.console == "xbox") ? L("Connecting to the Xbox…") : L("Connecting to the PS5…")
         case .reading:
             if psCantDisplay { return L("The PS5 is showing something Remote Play can't stream") }
             if xboxHome { return L("Paused while the Xbox shows Home (so the game keeps HDR and Atmos)") }
@@ -309,6 +315,7 @@ final class AppModel: ObservableObject {
     private func set(_ s: LiveState, _ d: String?) {
         state = s
         detail = d
+        if s != .failed { failHelp = nil }
         keepAwake()
     }
 
@@ -317,6 +324,8 @@ final class AppModel: ObservableObject {
     /** Start translating from the console chosen in Source (the Xbox: the app's own stream, or Microsoft's player opens). */
     func start() {
         reconnect.reset()
+        cancelWake()
+        psWakeTried = false
         switch Prefs.console {
         case "ps5": begin(.ps5)
         case "xbox":
@@ -329,6 +338,7 @@ final class AppModel: ObservableObject {
     func stop() {
         resumeOnActive = false
         retriesLeft = 0
+        cancelWake()
         reconnect.reset()
         end(.idle, nil)
         if xbox == .play { xbox = nil }
@@ -421,8 +431,17 @@ final class AppModel: ObservableObject {
                     // (reconnecting, the PS5 may still hold the session it lost for a moment: "in use" is tried again too)
                     NSLog("the PS5's stream dropped (%@): connecting again (%ld)", d ?? "", self.reconnect.used)
                     self.reconnectSoon(.ps5)
+                } else if st.requestFailure == .noAnswer, !self.psWakeTried {
+                    // (in rest mode, or the router gave it a new address: woken, found, tried once more)
+                    self.psWakeTried = true
+                    NSLog("the PS5 didn't answer at %@: waking it and looking for it", console.host)
+                    self.end(.connecting, nil)
+                    self.wakeAndRetry(console)
                 } else {
                     self.end(s == .failed ? .failed : .ended, d)
+                    if s == .failed, let f = st.requestFailure {
+                        self.failHelp = f.help(name: console.name, address: console.host)
+                    }
                 }
             }
         }
@@ -475,6 +494,58 @@ final class AppModel: ObservableObject {
         }
         xstream = st
         st.start()
+    }
+
+    /** Waking the PS5 was tried for this Start (once: a PS5 still not answering then gets the message). */
+    private var psWakeTried = false
+    private var psSearch: PsDiscovery?
+    private var wakeId = 0
+
+    /**
+     * The PS5 didn't answer: it may be in rest mode, or the router may have given it another address
+     * (the app kept the one it was linked at). It is woken, and looked for on the network by its MAC
+     * address; once it shows as on, a new address is kept and Start is tried again (after 25 s at
+     * most, at the address it has).
+     */
+    private func wakeAndRetry(_ console: PsConsole) {
+        cancelWake()
+        wakeId += 1
+        let id = wakeId
+        psWaking = true
+        Ps5.wakeup(console)
+        var wokeAt: Set<String> = [console.host]
+        func go(_ found: PsHost?) {
+            guard wakeId == id, psWaking else { return }
+            cancelWake()
+            if let found, var c = Ps5.saved, c.host != found.addr, Ps5.validAddress(found.addr) {
+                NSLog("the PS5 is at %@ now (linked at %@)", found.addr, c.host)
+                c.host = found.addr
+                Ps5.saved = c
+                rev += 1
+            }
+            guard state == .connecting, source == nil else { return }
+            begin(.ps5)
+        }
+        psSearch = PsDiscovery { hosts in
+            guard let h = hosts.first(where: { $0.isConsole(console) }) else { return }
+            if !wokeAt.contains(h.addr) {
+                wokeAt.insert(h.addr)
+                var c = console
+                c.host = h.addr
+                Ps5.wakeup(c)
+            }
+            // (on: Remote Play takes a moment more to listen after rest mode)
+            if !h.standby {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { go(h) }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 25) { go(nil) }
+    }
+
+    private func cancelWake() {
+        psSearch?.stop()
+        psSearch = nil
+        psWaking = false
     }
 
     /** The stream dropped by itself: "Connecting…" while it connects again in a moment (unless stopped meanwhile). */

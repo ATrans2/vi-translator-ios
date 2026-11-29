@@ -45,4 +45,39 @@ final class ReconnectTests: XCTestCase {
         XCTAssertEqual(PsStream.quitReasonWords(7), "Unknown Ctrl Error")
         XCTAssertEqual(PsStream.quitReasonWords(11), "Remote has disconnected from Stream Connection")
     }
+
+    func testARefusedSessionRequestIsNotALostConnection() {
+        // (2: SESSION_REQUEST_UNKNOWN, chiaki's words for most refusals)
+        XCTAssertEqual(PsStream.quitReasonWords(2), "Unknown Session Request Error")
+        XCTAssertTrue(PsStream.lostConnection(2, .noAnswer))
+        XCTAssertTrue(PsStream.lostConnection(2, .noReply))
+        for refused: PsRequestFailure in [.notRegistered, .badAccount, .refused("0x80108bff")] {
+            XCTAssertFalse(PsStream.lostConnection(2, refused), "\(refused)")
+        }
+    }
+
+    func testTheSessionRequestFailuresFromTheShim() {
+        // (VIT_PS_SR_*: 1 no answer, 3 in use, 6 not registered, 7 bad account, 8 refused)
+        XCTAssertEqual(PsRequestFailure.of(1, code: nil), .noAnswer)
+        XCTAssertEqual(PsRequestFailure.of(3, code: "0x80108b10"), .inUse)
+        XCTAssertEqual(PsRequestFailure.of(6, code: "0x80108b09"), .notRegistered)
+        XCTAssertEqual(PsRequestFailure.of(7, code: "0x80108b02"), .badAccount)
+        XCTAssertEqual(PsRequestFailure.of(8, code: "0x80108bff"), .refused("0x80108bff"))
+        // (no log line read: chiaki's own reasons)
+        XCTAssertEqual(PsRequestFailure.of(quitReason: 3), .noAnswer)
+        XCTAssertEqual(PsRequestFailure.of(quitReason: 4), .inUse)
+        XCTAssertEqual(PsRequestFailure.of(quitReason: 6), .version)
+        XCTAssertTrue(PsRequestFailure.refused("0x80108bff").short.contains("0x80108bff"))
+    }
+
+    func testAConsoleFoundIsTheLinkedOneByItsMac() {
+        let c = PsConsole(host: "192.168.1.20", nickname: "PS5-458", mac: Data([0xa1, 0xb2, 0xc3, 0x04, 0x05, 0x06]),
+                          registKey: Data(count: 16), rpKey: Data(count: 16))
+        XCTAssertTrue(PsHost(addr: "192.168.1.31", name: "PS5-458", standby: false, ps5: true, hostId: "A1B2C3040506").isConsole(c))
+        XCTAssertFalse(PsHost(addr: "192.168.1.32", name: "PS5-458", standby: false, ps5: true, hostId: "A1B2C3040507").isConsole(c))
+        // (no MAC kept: by its name)
+        var noMac = c
+        noMac.mac = Data(count: 6)
+        XCTAssertTrue(PsHost(addr: "192.168.1.31", name: "PS5-458", standby: false, ps5: true).isConsole(noMac))
+    }
 }

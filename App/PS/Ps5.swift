@@ -22,6 +22,15 @@ struct PsHost: Identifiable, Equatable {
     let name: String
     let standby: Bool
     let ps5: Bool
+    /** the PS5's host ID (its MAC address in hex, as discovery gives it) */
+    var hostId: String = ""
+
+    /** It is [c] (the same MAC address as registered, or the same name when no MAC was kept). */
+    func isConsole(_ c: PsConsole) -> Bool {
+        let mac = c.mac.map { String(format: "%02X", $0) }.joined()
+        if c.mac.contains(where: { $0 != 0 }) { return hostId.caseInsensitiveCompare(mac) == .orderedSame }
+        return !c.nickname.isEmpty && name == c.nickname
+    }
 }
 
 enum Ps5 {
@@ -148,7 +157,8 @@ final class PsDiscovery {
                 guard let h = hosts?[i] else { continue }
                 let addr = withUnsafeBytes(of: h.addr) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
                 let name = withUnsafeBytes(of: h.name) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
-                if h.ps5, !addr.isEmpty { list.append(PsHost(addr: addr, name: name.isEmpty ? "PS5" : name, standby: h.state == 2, ps5: h.ps5)) }
+                let hostId = withUnsafeBytes(of: h.id) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
+                if h.ps5, !addr.isEmpty { list.append(PsHost(addr: addr, name: name.isEmpty ? "PS5" : name, standby: h.state == 2, ps5: h.ps5, hostId: hostId)) }
             }
             DispatchQueue.main.async { box.found(list) }
         }, user)

@@ -41,12 +41,16 @@ final class PsStream {
     private(set) var lostConnection = false
     /** It ended because the PS5 says Remote Play is in use (by another device, or the session it just lost). */
     private(set) var stillInUse = false
+    /** Why the PS5 didn't start Remote Play, when that is how it ended (nil: it started, or it ended otherwise). */
+    private(set) var requestFailure: PsRequestFailure?
 
     /**
      * Chiaki's quit reasons that mean the network lost the PS5 (a Wi-Fi hiccup: no answer in time),
      * as opposed to the PS5 refusing, being in use elsewhere, shutting down, or the user stopping.
      */
-    static func lostConnection(_ reason: Int32) -> Bool {
+    static func lostConnection(_ reason: Int32, _ failure: PsRequestFailure? = nil) -> Bool {
+        // (a session request the PS5 refused isn't a lost connection: trying again gets the same answer)
+        if reason == 2, let f = failure, f != .noAnswer, f != .noReply { return false }
         // (ChiakiQuitReason's values, chiaki-ng's session.h, in its order: the shim passes only plain
         // ints. 2 SESSION_REQUEST_UNKNOWN, 7 CTRL_UNKNOWN, 8 CTRL_CONNECT_FAILED, 10 STREAM_CONNECTION_UNKNOWN;
         // not 1 STOPPED, 3 refused, 4 in use elsewhere, 5 crashed, 6 version, 9 refused, 11 the PS5
@@ -223,12 +227,19 @@ final class PsStream {
             onLoginPin?(value != 0)
         case Int(VIT_PS_EVENT_CANT_DISPLAY):
             onCantDisplay?(value != 0)
+        case Int(VIT_PS_EVENT_REQUEST_FAILED):
+            requestFailure = PsRequestFailure.of(value, code: text)
         case Int(VIT_PS_EVENT_QUIT):
-            lostConnection = Self.lostConnection(Int32(value))
-            // (4: SESSION_REQUEST_RP_IN_USE)
-            stillInUse = value == 4
+            // (2–6: chiaki's SESSION_REQUEST_* reasons; 3: refused at the port, 4: in use, 5: crashed, 6: version)
+            if (2...6).contains(value) {
+                requestFailure = requestFailure ?? PsRequestFailure.of(quitReason: value)
+            } else {
+                requestFailure = nil
+            }
+            lostConnection = Self.lostConnection(Int32(value), requestFailure)
+            stillInUse = value == 4 || requestFailure == .inUse
             let reason = String(cString: vit_ps_quit_reason_string(Int32(value)))
-            let detail = (text?.isEmpty == false) ? text! : reason
+            let detail = requestFailure?.short ?? ((text?.isEmpty == false) ? text! : reason)
             onState?(vit_ps_quit_reason_is_error(Int32(value)) ? .failed : .ended, detail)
         default:
             break
@@ -278,5 +289,88 @@ final class PsStream {
 
     deinit {
         stop()
+    }
+}
+
+/**
+ * Why the PS5 didn't start Remote Play: chiaki-ng says "Unknown Session Request Error" for most of
+ * these; the shim reads which from chiaki's log (VIT_PS_SR_*), with the PS5's code when it gave one.
+ */
+enum PsRequestFailure: Equatable {
+    /** nothing answered (off or in rest mode, another network, a new address), or the port refused */
+    case noAnswer
+    /** it answered, then didn't reply */
+    case noReply
+    /** Remote Play is in use on another device (0x80108b10) */
+    case inUse
+    /** Remote Play crashed on the PS5 (0x80108b15) */
+    case crashed
+    /** the Remote Play versions don't match (0x80108b11) */
+    case version
+    /** the PS5 doesn't accept this device's registration any more (0x80108b09) */
+    case notRegistered
+    /** the PS5 doesn't know the PSN account the device was linked with (0x80108b02) */
+    case badAccount
+    /** another refusal, with the PS5's code ("" when it gave none) */
+    case refused(String)
+
+    static func of(_ value: Int, code: String?) -> PsRequestFailure {
+        switch value {
+        case Int(VIT_PS_SR_NO_ANSWER): return .noAnswer
+        case Int(VIT_PS_SR_NO_REPLY): return .noReply
+        case Int(VIT_PS_SR_IN_USE): return .inUse
+        case Int(VIT_PS_SR_CRASHED): return .crashed
+        case Int(VIT_PS_SR_VERSION): return .version
+        case Int(VIT_PS_SR_NOT_REGISTERED): return .notRegistered
+        case Int(VIT_PS_SR_BAD_ACCOUNT): return .badAccount
+        default: return .refused(code ?? "")
+        }
+    }
+
+    /** From chiaki's quit reason alone (no log line read): 2 unknown, 3 refused at the port, 4 in use, 5 crashed, 6 version. */
+    static func of(quitReason: Int) -> PsRequestFailure {
+        switch quitReason {
+        case 3: return .noAnswer
+        case 4: return .inUse
+        case 5: return .crashed
+        case 6: return .version
+        default: return .refused("")
+        }
+    }
+
+    /** a short reason, for the status line */
+    var short: String {
+        switch self {
+        case .noAnswer: return L("The PS5 didn't answer")
+        case .noReply: return L("The PS5 didn't reply to Remote Play")
+        case .inUse: return L("Remote Play is in use on another device")
+        case .crashed: return L("Remote Play stopped working on the PS5")
+        case .version: return L("The PS5's Remote Play version doesn't match")
+        case .notRegistered: return L("The PS5 no longer accepts this device's link")
+        case .badAccount: return L("The PS5 doesn't know the PSN account of this link")
+        case let .refused(code): return code.isEmpty ? L("The PS5 refused Remote Play") : L("The PS5 refused Remote Play ({code})", ("code", code))
+        }
+    }
+
+    /** what to do about it */
+    func help(name: String, address: String) -> String {
+        switch self {
+        case .noAnswer:
+            return L("{name} didn't answer at {address}. Turn it on or wake it from rest mode, keep it on the same Wi-Fi as this device, then press Start translating again. If its address changed, link it again in Source › PlayStation 5.", ("name", name), ("address", address))
+        case .noReply:
+            return L("{name} answered but didn't start Remote Play. Wait a few seconds and press Start translating again; if it keeps happening, restart the PS5.", ("name", name))
+        case .inUse:
+            return L("The PS5 streams to one device at a time. Close PS Remote Play (or another Remote Play app) on your other phones, tablets and PCs, then press Start translating again.")
+        case .crashed:
+            return L("Restart the PS5 (Power › Restart PS5, not rest mode), then press Start translating again.")
+        case .version:
+            return L("Update the PS5's system software (Settings › System › System Software) and this app, then press Start translating again.")
+        case .notRegistered:
+            return L("The link was removed on the PS5, or the PS5 was reset. In Source › PlayStation 5 press Unlink, then link again with a new PIN (PS5: Settings › System › Remote Play › Link Device), using the same PSN account as the user on the PS5.")
+        case .badAccount:
+            return L("The PSN account this device was linked with has no user on the PS5. Sign in to the PS5 with that account, or Unlink in Source › PlayStation 5 and link again with the PSN account of a user on the PS5.")
+        case .refused:
+            return L("Check that Remote Play is on (PS5: Settings › System › Remote Play), close Remote Play on your other devices and restart the PS5. If it still fails, Unlink in Source › PlayStation 5 and link again with a new PIN, using the same PSN account as the user on the PS5.")
+        }
     }
 }
