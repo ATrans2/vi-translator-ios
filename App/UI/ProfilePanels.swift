@@ -55,6 +55,14 @@ struct ProfilePanel: View {
                             Check(label: look.1, on: cover == look.0) { v in cfg.setCoverLook(v ? look.0 : !look.0) }
                         }
                         .padding(.top, 8)
+                        // (under "Above the game's text", while it's the look: the translation following the game's lines)
+                        if !look.0 && !cover {
+                            Card(pad: 12) {
+                                Check(label: L("Follow the game's lines up and down"), on: cfg.followLook()) { v in cfg.setFollowLook(v) }
+                            }
+                            .padding(.top, 4)
+                            .padding(.leading, 16)
+                        }
                     }
                 }
             }
