@@ -334,7 +334,8 @@ struct Stage: View {
         } else if feed.image == nil {
             VStack(spacing: 4) {
                 Text(L("No picture yet")).font(k.font(k.base + 1, .bold)).foregroundColor(.white)
-                Text(m.state.running ? L("Waiting for the console's picture…") : L("Press Start translating: the picture shows here once the console is connected."))
+                Text(m.state == .failed && m.failHelp != nil ? m.failHelp!
+                     : m.state.running ? L("Waiting for the console's picture…") : L("Press Start translating: the picture shows here once the console is connected."))
                     .font(k.font(k.base - 1.5)).foregroundColor(Kit.c(0xa193b5)).multilineTextAlignment(.center)
             }
             .padding(20)

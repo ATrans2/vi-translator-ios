@@ -93,7 +93,54 @@ struct VitPsSession
 	int rate;
 	int16_t *pcm;
 	size_t pcm_frames;
+	// why the session request failed, from chiaki's log lines (VIT_PS_SR_*, 0: not known), and the
+	// PS5's own code for it ("0x80108b09"), when it gave one
+	int sr_fail;
+	char sr_code[16];
 };
+
+// chiaki-ng ends a refused session request with one quit reason, "Unknown Session Request Error",
+// for most causes (session.c of the pinned commit: a PS5 that doesn't answer, one that doesn't
+// reply, and every refusal code but "in use", "crashed" and "RP version"). What happened is in its
+// log lines, on the session thread before the quit event: they are read here, as registering's are.
+static void session_log_cb(ChiakiLogLevel level, const char *msg, void *user)
+{
+	VitPsSession *s = user;
+	if(s && msg && level == CHIAKI_LOG_ERROR)
+	{
+		const char *r = strstr(msg, "Reported Application Reason: ");
+		if(r)
+		{
+			r += strlen("Reported Application Reason: ");
+			size_t n = 0;
+			while(r[n] && r[n] != ' ' && n < sizeof(s->sr_code) - 1)
+				n++;
+			memcpy(s->sr_code, r, n);
+			s->sr_code[n] = 0;
+			if(!strcmp(s->sr_code, "0x80108b09"))
+				s->sr_fail = VIT_PS_SR_NOT_REGISTERED;
+			else if(!strcmp(s->sr_code, "0x80108b02"))
+				s->sr_fail = VIT_PS_SR_BAD_ACCOUNT;
+			else if(!strcmp(s->sr_code, "0x80108b10"))
+				s->sr_fail = VIT_PS_SR_IN_USE;
+			else if(!strcmp(s->sr_code, "0x80108b15"))
+				s->sr_fail = VIT_PS_SR_CRASHED;
+			else if(!strcmp(s->sr_code, "0x80108b11"))
+				s->sr_fail = VIT_PS_SR_VERSION;
+			else
+				s->sr_fail = VIT_PS_SR_REFUSED;
+		}
+		else if(strstr(msg, "Server RP-Version is unknown"))
+			s->sr_fail = VIT_PS_SR_VERSION;
+		else if(strstr(msg, "Session request connect failed"))
+			s->sr_fail = VIT_PS_SR_NO_ANSWER;
+		else if(strstr(msg, "Failed to receive session request response") || strstr(msg, "Failed to send session request"))
+			s->sr_fail = VIT_PS_SR_NO_REPLY;
+		else if(strstr(msg, "Failed to parse session request response") || strstr(msg, "Nonce invalid"))
+			s->sr_fail = VIT_PS_SR_REFUSED;
+	}
+	log_cb(level, msg, NULL);
+}
 
 static void session_audio_header_cb(ChiakiAudioHeader *header, void *user)
 {
@@ -157,6 +204,9 @@ static void session_event_cb(ChiakiEvent *event, void *user)
 			s->on_event(VIT_PS_EVENT_LOGIN_PIN, event->login_pin_request.pin_incorrect ? 1 : 0, NULL, s->user);
 			break;
 		case CHIAKI_EVENT_QUIT:
+			if(event->quit.reason >= CHIAKI_QUIT_REASON_SESSION_REQUEST_UNKNOWN
+					&& event->quit.reason <= CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_VERSION_MISMATCH && s->sr_fail)
+				s->on_event(VIT_PS_EVENT_REQUEST_FAILED, s->sr_fail, s->sr_code[0] ? s->sr_code : NULL, s->user);
 			s->on_event(VIT_PS_EVENT_QUIT, (int)event->quit.reason, event->quit.reason_str, s->user);
 			break;
 		default:
@@ -195,7 +245,7 @@ int vit_ps_session_new_ex(VitPsSession **out, const char *host, const uint8_t re
 	VitPsSession *s = calloc(1, sizeof(VitPsSession));
 	if(!s)
 		return CHIAKI_ERR_MEMORY;
-	log_init(&s->log);
+	chiaki_log_init(&s->log, CHIAKI_LOG_ALL & ~CHIAKI_LOG_VERBOSE, session_log_cb, s);
 	s->on_event = on_event;
 	s->on_video = on_video;
 	s->user = user;
