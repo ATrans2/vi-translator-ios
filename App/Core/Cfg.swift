@@ -144,6 +144,20 @@ final class Cfg {
         touched("profile_opts")
     }
 
+    static let follow = "translation_follow"
+
+    /** Under "Above the game's text": the translation follows the game's lines up and down, each keeping its
+     *  place (the core's follow_look; on unless set). Off: the area's own fixed place. Saved like the look. */
+    func followLook() -> Bool { ((profileOpts()["more"] as? NSDictionary)?[Cfg.follow] as? Bool) ?? true }
+
+    func setFollowLook(_ on: Bool) {
+        let o = profileOpts()
+        let more = (o["more"] as? NSMutableDictionary) ?? { let d = NSMutableDictionary(); o["more"] = d; return d }()
+        more[Cfg.follow] = on
+        setShown(kind: "page", id: Cfg.follow, on: on)
+        touched("profile_opts")
+    }
+
     /** How an area's translation comes on screen (the core's AreaFx; the desktop's AS.fxOf), kept by area id
      *  for every profile, built-in ones too. */
     func fxOf(_ id: String) -> NSMutableDictionary {
