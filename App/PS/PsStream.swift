@@ -55,7 +55,7 @@ final class PsStream {
         // ints. 2 SESSION_REQUEST_UNKNOWN, 7 CTRL_UNKNOWN, 8 CTRL_CONNECT_FAILED, 10 STREAM_CONNECTION_UNKNOWN;
         // not 1 STOPPED, 3 refused, 4 in use elsewhere, 5 crashed, 6 version, 9 refused, 11 the PS5
         // disconnected, 12 it shut down, 13 PSN)
-        [2, 7, 8, 10].contains(reason)
+        return [2, 7, 8, 10].contains(reason)
     }
 
     /** Chiaki's words for a quit reason (for the tests: they check the numbers above are chiaki's). */
