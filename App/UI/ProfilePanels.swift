@@ -489,6 +489,8 @@ struct PagesPanel: View {
             Text(L("What's translated")).font(k.font(k.base, .bold)).foregroundColor(k.text)
             Check(label: L("Dialogue and subtitles"), on: true) { _ in }.disabled(true)
             Muted(L("Always translated."), small: true)
+            Check(label: L("Read taller subtitle stacks"), on: m.cfg.tallStacks()) { m.cfg.setTallStacks($0) }
+                .padding(.top, 8)
             ForEach(headings(gs), id: \.0) { h in
                 Text(L(h.1)).font(k.font(k.base, .bold)).foregroundColor(k.text).padding(.top, 14)
                 ForEach(Array(gs.filter { Cfg.s($0, "group") == h.0 }.enumerated()), id: \.offset) { _, g in
