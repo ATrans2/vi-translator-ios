@@ -39,13 +39,19 @@ struct RootView: View {
 
     // ---- the header
 
+    /// "dev" for a development build, else "v" and the version (the TestFlight workflow sets the label)
+    static var versionLabel: String {
+        let label = Bundle.main.object(forInfoDictionaryKey: "VITVersionLabel") as? String ?? "dev"
+        return label.isEmpty || label == "dev" ? "dev" : "v" + label
+    }
+
     private var header: some View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
                 Image("Logo").resizable().frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 0) {
                     Text("VI Translator").font(k.font(k.base + 1.5, .heavy)).foregroundColor(k.text)
-                    Text("v" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
+                    Text(Self.versionLabel)
                         .font(k.font(k.base - 2.5, .bold)).foregroundColor(k.muted)
                         .environment(\.layoutDirection, .leftToRight)
                 }

@@ -17,6 +17,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0.0"
+    # the version the app shows: "dev" unless the TestFlight workflow passes the build's
+    VIT_VERSION_LABEL: "dev"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
@@ -52,6 +54,7 @@ targets:
       properties:
         CFBundleDisplayName: VI Translator
         CFBundleShortVersionString: $(MARKETING_VERSION)
+        VITVersionLabel: $(VIT_VERSION_LABEL)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
         UILaunchScreen:
