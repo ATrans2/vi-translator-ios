@@ -28,10 +28,10 @@ enum Prefs {
         set { d.set(newValue, forKey: "preview") }
     }
 
-    /** "play" or "setup", as last left */
-    static var lastMode: String {
-        get { d.string(forKey: "mode") ?? "setup" }
-        set { d.set(newValue, forKey: "mode") }
+    /** the screen last left: one of the bottom bar's (home, translator, source, show, more) or More's (profile, areas, pages, snapshot) */
+    static var lastScreen: String {
+        get { d.string(forKey: "screen") ?? "home" }
+        set { d.set(newValue, forKey: "screen") }
     }
 
     // ---- the live translations full screen (LiveFull)

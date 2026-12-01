@@ -40,7 +40,7 @@ final class AppModel: ObservableObject {
     @Published var loaded = false
     /** bumped when the settings change (the screens read them from cfg) */
     @Published var rev = 0
-    @Published var mode: String
+    /** the screen shown: one of the bottom bar's, or one of More's (with a way back to More) */
     @Published var tab: String
     @Published var state: LiveState = .idle
     @Published var detail: String?
@@ -110,8 +110,9 @@ final class AppModel: ObservableObject {
         core = c
         coreError = err
         cfg = Cfg(core: c)
-        mode = UserDefaults.standard.string(forKey: "vitMode") ?? Prefs.lastMode
-        tab = UserDefaults.standard.string(forKey: "vitTab") ?? "source"
+        // (-vitTab picks a screen, -vitMode play is Home: CI's screenshots)
+        let asked = UserDefaults.standard.string(forKey: "vitTab") ?? (UserDefaults.standard.string(forKey: "vitMode") == "play" ? "home" : nil)
+        tab = AppModel.screens.contains(asked ?? "") ? asked! : (AppModel.screens.contains(Prefs.lastScreen) ? Prefs.lastScreen : "home")
         // (the core's fonts and words, before the first screen)
         Fonts.register()
         I18n.load(Prefs.uiLanguage.isEmpty ? "en" : Prefs.uiLanguage)
@@ -185,15 +186,28 @@ final class AppModel: ObservableObject {
         cfg.put("theme", dark ? "dark" : "light", now: true)
     }
 
-    func setMode(_ m: String) {
-        mode = m
-        Prefs.lastMode = m
+    /** More's screens, with their names */
+    static let moreScreens: [(String, String)] = [("profile", "Game profile"), ("areas", "Read areas"), ("pages", "Game pages"), ("snapshot", "Snapshot")]
+    static let screens: Set<String> = Set(["home", "translator", "source", "show", "more"] + moreScreens.map { $0.0 })
+
+    /** to a screen: home, translator, source, show, more, or More's profile, areas, pages, snapshot */
+    func go(_ t: String) {
+        tab = AppModel.screens.contains(t) ? t : "home"
+        Prefs.lastScreen = tab
     }
 
-    /** to a Setup tab */
-    func go(_ t: String) {
-        tab = t
-        setMode("setup")
+    func setDark(_ on: Bool) {
+        if on != dark { toggleTheme() }
+    }
+
+    /** the status's colour (Home's pill) */
+    var statusColor: Color {
+        switch state {
+        case .idle, .ended: return Kit(dark: dark).muted
+        case .starting, .connecting: return Kit(dark: dark).warn
+        case .reading: return Kit(dark: dark).ok
+        case .failed: return Kit(dark: dark).err
+        }
     }
 
     private func showSaved(_ ok: Bool) {
@@ -462,7 +476,7 @@ final class AppModel: ObservableObject {
      */
     private func startXbox(_ r: Reader) {
         guard XboxAuth.signedIn, let console = XboxConsole.saved else {
-            set(.failed, L("Sign in to Microsoft and choose your Xbox in Setup first."))
+            set(.failed, L("Sign in to Microsoft and choose your Xbox in Source first."))
             return
         }
         startXboxStream(console, r)

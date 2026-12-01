@@ -2,9 +2,10 @@ import SwiftUI
 import WebKit
 
 /**
- * Play, as on the desktop and the Android app: start (the phone connects to the console), the
- * picture with the read areas and their translations, what is running at a glance (picture source,
- * language, read areas, each with Change), and the live translations.
+ * Home, as the Android app's: the picture with the read areas and their translations, what is
+ * happening (ready or translating, the picture source, the translator, the read areas), one big
+ * Start / Stop (the phone connects to the console), the Overlays and Live translations switches,
+ * where the translations show, and the live translations.
  */
 struct PlayPanel: View {
     @EnvironmentObject var m: AppModel
@@ -25,28 +26,40 @@ struct PlayPanel: View {
         ScrollView {
             Group {
                 if size == .regular {
-                    HStack(alignment: .top, spacing: 16) {
-                        VStack(spacing: 12) {
-                            startCard
-                            Stage(feed: m.picture, full: $full, snapshot: takeSnapshot)
+                    VStack(spacing: 0) {
+                        brand
+                        HStack(alignment: .top, spacing: 16) {
+                            VStack(spacing: 0) {
+                                Stage(feed: m.picture, full: $full, snapshot: takeSnapshot).padding(.top, 12)
+                                state
+                                startCard
+                            }
+                            .frame(maxWidth: .infinity)
+                            VStack(spacing: 0) {
+                                switches.padding(.top, 12)
+                                outputsCard.padding(.top, 12)
+                                live.padding(.top, 12)
+                            }
+                            .frame(width: 380)
                         }
-                        .frame(maxWidth: .infinity)
-                        VStack(spacing: 0) {
-                            glance
-                            live.padding(.top, 12)
-                        }
-                        .frame(width: 380)
                     }
                 } else {
                     VStack(spacing: 0) {
-                        startCard
+                        brand
                         Stage(feed: m.picture, full: $full, snapshot: takeSnapshot).padding(.top, 12)
-                        glance.padding(.top, 4)
+                        state
+                        startCard
+                        switches.padding(.top, 18)
+                        outputsCard.padding(.top, 12)
                         live.padding(.top, 12)
                     }
                 }
             }
-            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 40)
+            .padding(.horizontal, 16).padding(.top, 8)
+            // (the end of the content clear of the floating bar)
+            .padding(.bottom, 110)
+            .onAppear(perform: listTvs)
+            .onReceive(tvTimer) { _ in listTvs() }
         }
         .fullScreenCover(isPresented: $liveFull) {
             LiveFull(clearedAt: clearedAt).environmentObject(m).environment(\.kit, k)
@@ -64,24 +77,71 @@ struct PlayPanel: View {
 
     // ---- start / stop (the phone connects to the console; the desktop reads a window)
 
+    // ---- who we are, and the game profile in use (to its screen)
+
+    private var brand: some View {
+        HStack(spacing: 12) {
+            Image("Logo").resizable().frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 12))
+            Text("VI Translator").font(k.font(k.base + 4, .heavy)).foregroundColor(k.text)
+            Spacer(minLength: 8)
+            Button { m.go("profile") } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: Icon.profile).font(.system(size: 15, weight: .semibold))
+                    Text(m.cfg.activeProfile().map { Cfg.s($0, "name") } ?? L("Game profile")).font(k.font(k.base - 1, .bold)).lineLimit(1)
+                }
+                .foregroundColor(k.text)
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .frame(maxWidth: 170)
+                .background(Capsule().fill(k.panel))
+                .overlay(Capsule().stroke(k.line, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("Game profile"))
+        }
+        .padding(.top, 6)
+    }
+
+    // ---- what is happening: the state, its title, then the source, the translator and the read areas
+
+    private var state: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Circle().fill(m.statusColor).frame(width: 8, height: 8)
+                Text(m.statusText).font(k.font(k.base - 1, .bold)).foregroundColor(m.state == .failed ? k.err : k.text).lineLimit(2)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(Capsule().fill(k.panel))
+            .overlay(Capsule().stroke(k.line, lineWidth: 1))
+            .padding(.top, 18)
+            Text(m.state == .reading ? L("Translating") : (m.state.running ? L("Starting…") : L("Ready to translate")))
+                .font(k.font(k.base + 15, .heavy)).foregroundColor(k.text)
+                .padding(.top, 10).padding(.bottom, 6)
+            glance
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var startCard: some View {
-        Card {
+        VStack(spacing: 0) {
             let running = m.state.running
             Button {
                 if running { m.stop() } else { m.start() }
             } label: {
-                HStack(spacing: 8) {
-                    if !running { Image(systemName: Icon.play) }
-                    Text(running ? L("Stop") : L("Start translating")).font(k.font(k.base + 1, .bold))
+                HStack(spacing: 10) {
+                    Image(systemName: running ? "stop.fill" : Icon.play).foregroundColor(running ? k.err : .white)
+                    Text(running ? L("Stop") : L("Start translating")).font(k.font(k.base + 3, .bold))
                 }
                 .foregroundColor(running ? k.text : .white)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: 9).fill(running ? AnyShapeStyle(k.panel2) : AnyShapeStyle(Kit.sunset)))
-                .overlay(RoundedRectangle(cornerRadius: 9).stroke(running ? k.line : .clear, lineWidth: 1))
+                .frame(maxWidth: .infinity, minHeight: 62)
+                .background(Capsule().fill(running ? AnyShapeStyle(k.panel2) : AnyShapeStyle(Kit.sunset)))
+                .overlay(Capsule().stroke(running ? k.muted : .clear, lineWidth: 1.5))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("start")
-            Muted(startNote, small: true).padding(.top, 6)
+            .padding(.top, 14)
+            Text(startNote).font(k.font(k.base - 2)).foregroundColor(k.muted).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
             if m.tvLost {
                 Callout(L("The TV stopped getting translations while VI Translator was in the background.") + " "
                     + L("Keep VI Translator open on this phone while playing: the TV gets the translations from it, and iOS pauses apps in the background."), k.warn)
@@ -95,6 +155,34 @@ struct PlayPanel: View {
             }
             SoundLine(feed: m.picture)
         }
+    }
+
+    // ---- the quick switches (the desktop header's): over the game, and the live translations
+
+    private var switches: some View {
+        HStack(spacing: 12) {
+            toggleCard(Icon.show, L("Overlays"), m.cfg.bool("overlays_enabled", true)) { m.cfg.put("overlays_enabled", $0) }
+            toggleCard(Icon.translator, L("Live translations"), m.cfg.bool("live_translations", true)) { m.cfg.put("live_translations", $0) }
+        }
+    }
+
+    private func toggleCard(_ icon: String, _ name: String, _ on: Bool, _ changed: @escaping (Bool) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                IconChip(name: icon, color: k.accentUi, size: 40)
+                Spacer(minLength: 4)
+                Toggle("", isOn: Binding(get: { on }, set: { changed($0) })).labelsHidden().tint(k.accentUi)
+                    .accessibilityLabel(name)
+            }
+            Text(name).font(k.font(k.base + 1, .heavy)).foregroundColor(k.text).padding(.top, 10).lineLimit(2)
+            Text(L(on ? "Turned on" : "Turned off")).font(k.font(k.base - 1.5)).foregroundColor(k.muted)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 22).fill(k.panel))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(k.line, lineWidth: 1))
+        .contentShape(Rectangle())
+        .onTapGesture { changed(!on) }
     }
 
     private var startNote: String {
@@ -120,7 +208,7 @@ struct PlayPanel: View {
             if Prefs.xboxWebPlayer {
                 source = "Xbox"
             } else {
-                source = XboxConsole.saved.map { "Xbox · \($0.title)" } ?? L("Sign in to Microsoft and choose your Xbox in Setup first.")
+                source = XboxConsole.saved.map { "Xbox · \($0.title)" } ?? L("Sign in to Microsoft and choose your Xbox in Source first.")
             }
         case "capture": source = L("Capture card") + (CaptureCard.chosen().map { " · \($0.name)" } ?? "")
         default: source = L("Not chosen yet")
@@ -130,15 +218,11 @@ struct PlayPanel: View {
         let lang = m.core?.language(langCode)
         let engine = Schema.engineName(m.cfg.str("engine", "local"))
         let names = m.cfg.areaList().filter { Cfg.b($0, "enabled", true) }.map { Cfg.s($0, "name") }.joined(separator: ", ")
-        return VStack(spacing: 10) {
-            glanceCard(Icon.source, L("Picture source"), source, sourceNote) { m.go("source") }
-            glanceCard(Icon.translator, L("Language"), lang.map { $0.native.isEmpty ? $0.name : $0.native } ?? langCode, engine) { m.go("translator") }
-            glanceCard(Icon.areas, L("Read areas"), names.isEmpty ? "—" : names, m.cfg.activeProfile().map { Cfg.s($0, "name") } ?? "") { m.go("areas") }
-            outputsCard
+        return VStack(spacing: 0) {
+            glanceLine(Icon.source, L("Picture source"), source + (sourceNote.isEmpty ? "" : " · " + sourceNote)) { m.go("source") }
+            glanceLine(Icon.translator, L("Language"), (lang.map { $0.native.isEmpty ? $0.name : $0.native } ?? langCode) + " · " + engine) { m.go("translator") }
+            glanceLine(Icon.areas, L("Read areas"), names.isEmpty ? "—" : names) { m.go("areas") }
         }
-        .padding(.top, 10)
-        .onAppear(perform: listTvs)
-        .onReceive(tvTimer) { _ in listTvs() }
     }
 
     // ---- Show on: this phone's overlay and each connected TV, each on or off at once while translating
@@ -172,8 +256,8 @@ struct PlayPanel: View {
             .buttonStyle(.plain)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(k.panel))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(k.line, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 22).fill(k.panel))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(k.line, lineWidth: 1))
     }
 
     private func listTvs() {
@@ -190,23 +274,19 @@ struct PlayPanel: View {
         m.io.async { core.setTvOn(id, on) }
     }
 
-    private func glanceCard(_ icon: String, _ key: String, _ value: String, _ note: String, change: @escaping () -> Void) -> some View {
+    private func glanceLine(_ icon: String, _ key: String, _ value: String, change: @escaping () -> Void) -> some View {
         Button(action: change) {
             HStack(spacing: 12) {
-                IconTile(name: icon)
-                VStack(alignment: .leading, spacing: 2) {
-                    LabelText(key)
-                    Text(value).font(k.font(k.base, .bold)).foregroundColor(k.text).lineLimit(2).multilineTextAlignment(.leading)
-                    if !note.isEmpty { Muted(note, small: true) }
-                }
+                Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundColor(k.orange).frame(width: 24)
+                Text(value).font(k.font(k.base)).foregroundColor(k.text).lineLimit(2).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Text(L("Change")).font(k.font(k.base - 1, .bold)).foregroundColor(k.accentUi)
+                Chevron()
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 14).fill(k.panel))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(k.line, lineWidth: 1))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(key): \(value)")
     }
 
     // ---- the live translations: newest first, the English small above its translation
@@ -214,7 +294,7 @@ struct PlayPanel: View {
     private var live: some View {
         let rtl = m.core?.language(m.cfg.str("target_lang", "ar"))?.rtl ?? true
         let ls = m.lines.filter { $0.id > clearedAt }.reversed().prefix(30)
-        return Card {
+        return Box(pad: 14) {
             HStack(spacing: 8) {
                 Circle().fill(k.neon).frame(width: 7, height: 7)
                 LabelText(L("Live translations"))
@@ -299,20 +379,17 @@ struct Stage: View {
                 }
                 .padding(8)
             }
-            VStack {
+            HStack(spacing: 8) {
                 Spacer()
-                HStack(spacing: 8) {
-                    Spacer()
-                    stageButton(Icon.camera, L("Translate the whole picture"), snapshot)
-                    stageButton(Icon.fullscreen, L("Full screen")) { full = true }
-                }
+                stageButton(Icon.camera, L("Translate the whole picture"), snapshot)
+                stageButton(Icon.fullscreen, L("Full screen")) { full = true }
             }
             .padding(10)
         }
         .aspectRatio(16 / 9, contentMode: .fit)
         .background(k.stage)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(k.line, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(k.line, lineWidth: 1))
         .onAppear {
             m.wirePreview()
             guard overlayUrl == nil, let core = m.core else { return }
@@ -366,12 +443,22 @@ struct SoundLine: View {
     }
 }
 
-/** The picture full screen, sideways (the desktop's full-screen preview); a tap closes it. */
+/**
+ * The picture full screen, sideways (the desktop's full-screen preview), as a live landscape view:
+ * close and snapshot at one edge, the state (and the read rate) at the other. A tap on the picture
+ * hides or shows them; they hide by themselves after a few seconds.
+ */
 struct FullPicture: View {
     @EnvironmentObject var m: AppModel
     @ObservedObject var feed: PictureFeed
     @Environment(\.dismiss) var dismiss
+    @Environment(\.kit) var k
     @State private var overlayUrl: URL?
+    @State private var controls = true
+    @State private var hideAt = Date().addingTimeInterval(4)
+    @State private var snap: SnapResult?
+    @State private var snapError: String?
+    private let clock = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
         ZStack {
@@ -385,13 +472,74 @@ struct FullPicture: View {
             }
             .aspectRatio(16 / 9, contentMode: .fit)
         }
-        .onTapGesture { dismiss() }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            withAnimation(.easeOut(duration: 0.25)) { controls.toggle() }
+            hideAt = Date().addingTimeInterval(4)
+        }
+        .overlay(alignment: .top) {
+            if controls {
+                HStack(spacing: 14) {
+                    HStack(spacing: 8) {
+                        Circle().fill(m.statusColor).frame(width: 8, height: 8)
+                        Text(m.state == .reading ? L("Translating") : m.statusText).font(k.font(k.base - 1, .bold)).foregroundColor(.white).lineLimit(1)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(Capsule().fill(Color.black.opacity(0.55)))
+                    .overlay(Capsule().stroke(Color.white.opacity(0.2), lineWidth: 1))
+                    if m.state == .reading && !feed.stats.isEmpty {
+                        Text(feed.stats).font(k.font(k.base - 1, .bold)).foregroundColor(.white).shadow(color: .black, radius: 2)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                    Spacer()
+                    roundButton(Icon.camera, L("Translate the whole picture")) { takeSnapshot() }
+                    // (close at the screen's edge)
+                    roundButton("xmark", L("Close")) { dismiss() }
+                }
+                .padding(.horizontal, 20).padding(.top, 12)
+                .transition(.opacity)
+            }
+        }
+        .onReceive(clock) { now in
+            if controls && now >= hideAt { withAnimation(.easeOut(duration: 0.25)) { controls = false } }
+        }
+        .sheet(item: $snap) { s in
+            SnapView(snap: s).environment(\.kit, k)
+        }
+        .alert(snapError ?? "", isPresented: Binding(get: { snapError != nil }, set: { if !$0 { snapError = nil } })) {
+            Button(L("OK")) { snapError = nil }
+        }
         .statusBarHidden()
         .onAppear {
             guard overlayUrl == nil, let core = m.core else { return }
             m.io.async {
                 let u = core.engine.localViewerUrl().flatMap(URL.init(string:))
                 DispatchQueue.main.async { overlayUrl = u }
+            }
+        }
+    }
+}
+
+extension FullPicture {
+    private func roundButton(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button {
+            hideAt = Date().addingTimeInterval(4)
+            action()
+        } label: {
+            Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundColor(.white)
+                .frame(width: 52, height: 52)
+                .background(Circle().fill(Color.black.opacity(0.4)))
+                .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private func takeSnapshot() {
+        Snaps.take(m) { r in
+            switch r {
+            case let .success(s): snap = s
+            case let .failure(e): snapError = L("Could not translate the picture: {e}", ("e", e.localizedDescription))
             }
         }
     }

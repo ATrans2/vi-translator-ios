@@ -59,13 +59,14 @@ cat "$OUT/fake-tv.log" | tail -n 30
 echo "fake TV result: $TV_RESULT"
 
 echo "== screenshots"
-for tab in source show snapshot translator profile areas pages; do
-  shot "$PHONE" "iphone-setup-$tab" 5 -vitMode setup -vitTab "$tab" -vitConsole ps5 -vitPs5Steps YES
+for tab in home translator source show more snapshot profile areas pages; do
+  shot "$PHONE" "iphone-$tab" 5 -vitTab "$tab" -vitConsole ps5 -vitPs5Steps YES
 done
-shot "$PHONE" "iphone-setup-source-xbox" 5 -vitMode setup -vitTab source -vitConsole xbox
-shot "$PHONE" "iphone-play" 5 -vitMode play -vitConsole ps5
-shot "$PHONE" "iphone-ar-play" 6 -vitMode play -vitUiLang ar
-shot "$PHONE" "iphone-ar-setup-source" 5 -vitMode setup -vitTab source -vitConsole ps5 -vitPs5Steps YES
+shot "$PHONE" "iphone-source-xbox" 5 -vitTab source -vitConsole xbox
+shot "$PHONE" "iphone-ar-source-linked" 6 -vitTab source -vitConsole ps5 -vitFakePs5 192.168.1.20 -vitUiLang ar
+for tab in home translator source show more; do
+  shot "$PHONE" "iphone-ar-$tab" 6 -vitTab "$tab" -vitConsole ps5 -vitPs5Steps YES -vitUiLang ar
+done
 xcrun simctl spawn "$PHONE" log show --last 15m --style compact --predicate 'process == "VITranslator"' > "$OUT/iphone.log" 2>/dev/null || true
 echo "== what the core made of the demo picture"
 grep "VIT-CI" "$OUT/iphone.log" | cut -c1-400 | tail -n 8
