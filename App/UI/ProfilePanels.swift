@@ -363,6 +363,11 @@ struct PagesPanel: View {
             LockNote()
             H3(L("Game pages"))
             Muted(L("The game's own pages that get a hand-made translation, in the game's look."))
+            // (how the pages are read: PaddleOCR or Apple Vision — the core leaves it out where it has no PaddleOCR)
+            if !Schema.items("pages_reader").isEmpty {
+                SectionTitle(L("Reading the pages"))
+                Box(pad: 16) { ConfigItems(section: "pages_reader") }
+            }
             // (GTA VI's phone in the hand — its WhatUp chats translated on a second phone beside it: shown or not, the
             // player's, whatever the profile; with a core that lists What's translated, it's one of those switches)
             if game == "gta6" && groups.isEmpty {
