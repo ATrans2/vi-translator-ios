@@ -36,6 +36,10 @@ enum Schema {
 
     static func obj(_ name: String) -> NSDictionary { json[name] as? NSDictionary ?? NSDictionary() }
 
+    /** Each read area's and game page's text reader: its label, choices, what's read with PaddleOCR unless chosen
+     *  (nil: this build has only the phone's reader). */
+    static var readers: NSDictionary? { json["readers"] as? NSDictionary }
+
     static func strings(_ name: String) -> [String] { (json[name] as? NSArray)?.compactMap { $0 as? String } ?? [] }
 
     /** A JSON value as the schema's choices and conditions compare them ("true", "150", "ar"). */
@@ -80,7 +84,8 @@ struct SchemaItem: View {
         let label = L(Cfg.s(item, "label"))
         let helpEn = Cfg.s(item, "help")
         let help: String? = helpEn.isEmpty ? nil : L(helpEn)
-        let v: Any? = value == nil || value is NSNull ? item["default"] : value
+        // (an empty choice is the item's default too: the text readers' "")
+        let v: Any? = value == nil || value is NSNull || (value as? String) == "" ? item["default"] : value
         switch Cfg.s(item, "kind") {
         case "check":
             VStack(alignment: .leading, spacing: 0) {

@@ -57,6 +57,9 @@ final class VideoOut: @unchecked Sendable {
     /** the widest frame shown (a 1440p or 4K Xbox stream is shown at 1080p) */
     static let maxWidth: CGFloat = 1920
 
+    /** our frames at most at once */
+    private static let frames = 4
+
     func attach(_ layer: AVSampleBufferDisplayLayer) {
         lock.lock()
         surfaces.add(layer)
@@ -94,12 +97,17 @@ final class VideoOut: @unchecked Sendable {
             lock.lock()
             let layers = surfaces.allObjects
             lock.unlock()
-            guard !layers.isEmpty, let frame = copy(buffer, stretch: stretch), let sample = Self.sample(frame) else { return }
-            for l in layers {
+            // (only to layers that take it now: a layer that doesn't show what it's given — off screen, the app
+            // leaving — keeps every frame queued, 8 MB each at 1080p, until the phone runs out of memory)
+            let ready = layers.filter { l in
                 // (iOS stops the layer while the app is in the background: started again here)
                 if l.status == .failed { l.flush() }
-                l.enqueue(sample)
+                if l.isReadyForMoreMediaData { return true }
+                l.flush()
+                return false
             }
+            guard !ready.isEmpty, let frame = copy(buffer, stretch: stretch), let sample = Self.sample(frame) else { return }
+            for l in ready { l.enqueue(sample) }
             meter?.shown()
         }
     }
@@ -150,7 +158,10 @@ final class VideoOut: @unchecked Sendable {
         }
         guard let pool else { return nil }
         var out: CVPixelBuffer?
-        guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &out) == kCVReturnSuccess, let out else { return nil }
+        // (a few frames at most: one shown, one being drawn, one waiting; a frame held longer is skipped, never another
+        // made — the pool would otherwise grow with every frame a layer holds on to)
+        let aux = [kCVPixelBufferPoolAllocationThresholdKey as String: Self.frames] as CFDictionary
+        guard CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(nil, pool, aux, &out) == kCVReturnSuccess, let out else { return nil }
         context.render(image, to: out, bounds: CGRect(x: 0, y: 0, width: w, height: h), colorSpace: nil)
         return out
     }

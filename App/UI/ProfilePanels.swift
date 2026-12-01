@@ -172,6 +172,8 @@ struct AreasPanel: View {
     }
 
     @ViewBuilder private func areaForm(_ a: NSMutableDictionary, locked: Bool) -> some View {
+        // (the player's own, even with a built-in profile: not one of the area's locked controls)
+        ReaderField(keys: ["area:" + Cfg.s(a, "id")])
         let cfg = m.cfg
         let id = Cfg.s(a, "id")
         let st = Cfg.styleOf(a, cfg.style())
@@ -400,6 +402,7 @@ struct PagesPanel: View {
                                 }
                                 let about = text(opt["about"])
                                 if !about.isEmpty { Muted(about, small: true) }
+                                ReaderField(keys: ["page:" + id])
                             }
                             .padding(.top, 10)
                         }
@@ -428,6 +431,16 @@ struct PagesPanel: View {
     private static var contentGroups: [(String, String)] { Schema.list("content_groups").map { (Cfg.s($0, "id"), Cfg.s($0, "title")) } }
 
     private static func contentText(_ id: String) -> NSDictionary? { Schema.obj("content_switches")[id] as? NSDictionary }
+
+    /** What a switch's text reader is for: its pages, its read areas, or the phone's chats or message bubble. */
+    private static func readerKeys(_ g: NSDictionary) -> [String] {
+        switch Cfg.s(g, "setting") {
+        case "phone_text": return ["chat"]
+        case "phone_bubble": return ["bubble"]
+        case "": return strings(g, "areas").map { "area:" + $0 } + strings(g, "pages").map { "page:" + $0 }
+        default: return []
+        }
+    }
 
     private static func strings(_ g: NSDictionary, _ key: String) -> [String] {
         ((g[key] as? NSArray) ?? []).compactMap { $0 as? String }
@@ -517,6 +530,7 @@ struct PagesPanel: View {
                     let words = Self.contentText(Cfg.s(g, "id"))
                     Check(label: L(Cfg.s(words, "name")), on: groupOn(g)) { setGroup(g, $0) }
                     Muted(L(Cfg.s(words, "about")), small: true)
+                    ReaderField(keys: Self.readerKeys(g))
                 }
             }
             KButton(L("Dialogue only"), full: false) {
@@ -562,5 +576,30 @@ struct PagesPanel: View {
         }
         .disabled(cfg.locked())
         .padding(.top, 10)
+    }
+}
+
+/**
+ * The text reader for one item's things ("area:<id>", "page:<switch id>", "chat", "bubble"): the phone's reader or
+ * PaddleOCR, saved in config.json's `readers`. Nothing where this build has only the phone's reader.
+ */
+struct ReaderField: View {
+    @EnvironmentObject var m: AppModel
+    let keys: [String]
+
+    var body: some View {
+        if let r = Schema.readers, let first = keys.first {
+            let paddle = ((r["paddle_by_default"] as? NSArray) ?? []).compactMap { $0 as? String }
+            let chosen = (m.cfg.c["readers"] as? NSDictionary)?[first] as? String
+            let cur = (chosen?.isEmpty == false ? chosen : nil) ?? (paddle.contains(first) ? "paddle" : "system")
+            Field(label: L(Cfg.s(r, "label"))) {
+                Select(options: Schema.options(r["options"] as? NSArray), value: cur) { v in
+                    let all = (m.cfg.c["readers"] as? NSDictionary)?.mutableCopy() as? NSMutableDictionary ?? NSMutableDictionary()
+                    for k in keys { all[k] = v }
+                    m.cfg.c["readers"] = all
+                    m.cfg.touched("readers")
+                }
+            }
+        }
     }
 }
