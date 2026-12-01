@@ -158,20 +158,6 @@ final class Cfg {
         touched("profile_opts")
     }
 
-    static let tall = "subtitle_tall"
-
-    /** "Read taller subtitle stacks": the subtitles' lines stacked up high, read up from their bottom line (the
-     *  core's tall_stacks; on unless set). Off: only the subtitles area's own height. Saved like the look. */
-    func tallStacks() -> Bool { ((profileOpts()["more"] as? NSDictionary)?[Cfg.tall] as? Bool) ?? true }
-
-    func setTallStacks(_ on: Bool) {
-        let o = profileOpts()
-        let more = (o["more"] as? NSMutableDictionary) ?? { let d = NSMutableDictionary(); o["more"] = d; return d }()
-        more[Cfg.tall] = on
-        setShown(kind: "page", id: Cfg.tall, on: on)
-        touched("profile_opts")
-    }
-
     /** How an area's translation comes on screen (the core's AreaFx; the desktop's AS.fxOf), kept by area id
      *  for every profile, built-in ones too. */
     func fxOf(_ id: String) -> NSMutableDictionary {
