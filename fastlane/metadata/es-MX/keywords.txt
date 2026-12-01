@@ -1,1 +1,1 @@
-traductor,subtítulos,traducir,PS5,Xbox,remote play,TV,juegos,en vivo
+traductor,subtítulos,traducir,consola,videojuegos,remote play,TV,juegos,en vivo

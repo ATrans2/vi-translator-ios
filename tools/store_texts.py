@@ -5,6 +5,7 @@ line. Writes fastlane/metadata/<App Store locale>/ (fastlane deliver's layout).
 
     python tools/store_texts.py ../../AndroidStudioProjects/vi-translator-android
 """
+import json
 import os
 import sys
 
@@ -115,6 +116,8 @@ TV_LINES = {
  "zh-Hant": "• PS5 或 Xbox，以及安裝了 VI Translator 電視應用程式的智慧電視，且全部位於同一個家用網路"
 }
 
+CONSOLE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "store_console_lines.json"), encoding="utf-8"))
+
 for play, (apple, requirement, keywords) in LANGS.items():
     assert len(keywords) <= 100, (play, len(keywords))
     lines = open(os.path.join(src, play, "full_description.txt"), encoding="utf-8").read().rstrip("\n").split("\n")
@@ -126,6 +129,13 @@ for play, (apple, requirement, keywords) in LANGS.items():
     # (the TV line, now line 13: its brands out)
     assert "TV" in lines[12] or "টিভি" in lines[12] or "टीव्ही" in lines[12], (play, lines[12])
     lines[12] = TV_LINES[apple]
+    # (no console named: "a gaming console", one bullet for linking it, a disclaimer naming no company —
+    # tools/store_console_lines.json, by line number; the Xbox bullet, line 6, goes)
+    for n, line in CONSOLE[apple].items():
+        if n.isdigit():
+            lines[int(n) - 1] = line
+    del lines[5]
+    keywords = CONSOLE[apple]["keywords"]
     text = "\n".join(lines) + "\n"
     assert len(text) <= 4000
     d = os.path.join(out, apple)

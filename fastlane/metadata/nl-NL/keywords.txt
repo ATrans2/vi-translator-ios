@@ -1,1 +1,1 @@
-vertaler,ondertiteling,vertalen,PS5,Xbox,remote play,tv,games,live
+vertaler,ondertiteling,vertalen,console,gaming,remote play,tv,games,live
