@@ -103,6 +103,8 @@ final class AppModel: ObservableObject {
         var c: CoreHost?
         do {
             c = try CoreHost(recognizer: VisionRecognizer())
+            // the free local translator ("local"): Apple's on-device translation
+            setDeviceTranslator(translator: AppleTranslator())
         } catch {
             err = "\(error)"
             NSLog("the core didn't start: \(error)")
