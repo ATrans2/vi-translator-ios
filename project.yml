@@ -49,6 +49,8 @@ targets:
       - sdk: Network.framework
       - sdk: Photos.framework
       - sdk: AVFoundation.framework
+      # (ONNX Runtime in the core, for PaddleOCR on the game's pages)
+      - sdk: CoreML.framework
     info:
       path: App/Info.plist
       properties:
