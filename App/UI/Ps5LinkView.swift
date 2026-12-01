@@ -46,6 +46,8 @@ struct Ps5LinkView: View {
                 let accountOk = Ps5.validAccount(account)
                 // (PSN first, as Sony's own app: the step that may take a few tries; finding the PS5 next,
                 // then its PIN at once, which lasts only about 5 minutes)
+                // (where the player is in the three steps, at a glance)
+                stepper([(L("Sign in to PSN"), accountOk && !editingAccount), (L("Find your PS5"), addressOk && !editingAddress), (L("Enter the PIN from the PS5"), false)])
                 step(1, L("Sign in to PSN"), done: accountOk && !editingAccount, open: true) { signInStep(accountOk) }
                 step(2, L("Find your PS5"), done: addressOk && !editingAddress, open: accountOk && !editingAccount) { findStep(addressOk) }
                 step(3, L("Enter the PIN from the PS5"), done: false, open: addressOk && accountOk && !editingAddress && !editingAccount) { pinStep }
@@ -79,6 +81,30 @@ struct Ps5LinkView: View {
         }
     }
 
+    /** The three steps as numbered dots on a line, the steps done ticked and the next one lit. */
+    private func stepper(_ steps: [(String, Bool)]) -> some View {
+        let next = steps.firstIndex { !$0.1 } ?? steps.count
+        return HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
+                VStack(spacing: 6) {
+                    HStack(spacing: 0) {
+                        Rectangle().fill(i == 0 ? Color.clear : (steps[i - 1].1 ? k.ok : k.line)).frame(height: 2)
+                        Text(s.1 ? "✓" : String(i + 1)).font(k.font(k.base, .bold)).foregroundColor(s.1 || i == next ? .white : k.muted)
+                            .frame(width: 34, height: 34)
+                            .background(Circle().fill(s.1 ? AnyShapeStyle(k.ok) : i == next ? AnyShapeStyle(Kit.sunset) : AnyShapeStyle(k.panel3)))
+                        Rectangle().fill(i == steps.count - 1 ? Color.clear : (s.1 ? k.ok : k.line)).frame(height: 2)
+                    }
+                    Text(s.0).font(k.font(k.base - 2.5, .bold)).foregroundColor(s.1 || i == next ? k.text : k.muted)
+                        .multilineTextAlignment(.center).lineLimit(2)
+                        .padding(.horizontal, 2)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.top, 16)
+        .accessibilityElement(children: .combine)
+    }
+
     // ---- the frame of a step: its number (or ✓), its title, then what it asks
 
     private func step<C: View>(_ n: Int, _ title: String, done: Bool, open: Bool, @ViewBuilder content: () -> C) -> some View {
@@ -93,9 +119,9 @@ struct Ps5LinkView: View {
             }
             if open || done { content().padding(.top, 10) }
         }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 14).fill(k.panel))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(active ? k.accentUi : k.line, lineWidth: active ? 1.5 : 1))
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 22).fill(k.panel))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(active ? k.accentUi : k.line, lineWidth: active ? 1.5 : 1))
         .opacity(!open && !done ? 0.6 : 1)
         .padding(.top, 12)
     }
@@ -332,13 +358,19 @@ struct Ps5LinkView: View {
 
     private func linked(_ c: PsConsole) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Card {
-                HStack(spacing: 12) {
-                    IconTile(name: Icon.source, color: k.ok, size: 48)
+            // (a soft teal glow: linked)
+            Box(pad: 18, border: k.ok.opacity(0.35),
+                fill: AnyShapeStyle(LinearGradient(colors: [k.ok.opacity(0.15), k.panel, k.pink.opacity(0.1)], startPoint: .topLeading, endPoint: .bottomTrailing))) {
+                HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(c.name).font(k.font(k.base + 1.5, .bold)).foregroundColor(k.text)
-                        Text("✓ " + L("Linked") + " · " + c.host).font(k.font(k.base - 1, .bold)).foregroundColor(k.ok)
+                        Text(c.name).font(k.font(k.base + 4, .heavy)).foregroundColor(k.text)
+                        Text("✓ " + L("Linked") + " · " + c.host).font(k.font(k.base - 0.5, .bold)).foregroundColor(k.ok)
                     }
+                    Spacer(minLength: 0)
+                    Image(systemName: Icon.source).font(.system(size: 26, weight: .semibold)).foregroundColor(k.ok)
+                        .frame(width: 60, height: 60)
+                        .background(RoundedRectangle(cornerRadius: 18).fill(k.ok.opacity(0.13)))
+                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(k.ok.opacity(0.4), lineWidth: 1))
                 }
                 Muted(L("Start translating connects to it with Remote Play. If it is in rest mode, Wake turns it on."), small: true).padding(.top, 10)
                 HStack(spacing: 8) {
@@ -350,16 +382,23 @@ struct Ps5LinkView: View {
                 }
                 .padding(.top, 12)
             }
-            .padding(.top, 12)
-            Field(label: L("Stream quality"), help: L("1080p reads small text best; 720p for a slower home network.")) {
-                // (config.json's ps5_resolution, as Streaming's)
-                Select(options: [("1080", "1080p"), ("720", "720p")], value: String(StreamOpts.ps5Resolution(m.cfg))) { v in
-                    let r = Int(v) ?? 720
-                    Prefs.psResolution = r
-                    m.cfg.put("ps5_resolution", r)
-                    m.rev += 1
+            .padding(.top, 16)
+            Box(pad: 16) {
+                HStack(spacing: 12) {
+                    Text(L("Stream quality")).font(k.font(k.base + 1.5, .heavy)).foregroundColor(k.text)
+                    Spacer(minLength: 8)
+                    // (config.json's ps5_resolution, as Streaming's)
+                    Segmented(options: [("720", "720p"), ("1080", "1080p")], value: String(StreamOpts.ps5Resolution(m.cfg))) { v in
+                        let r = Int(v) ?? 720
+                        Prefs.psResolution = r
+                        m.cfg.put("ps5_resolution", r)
+                        m.rev += 1
+                    }
+                    .frame(width: 180)
                 }
+                Muted(L("1080p reads small text best; 720p for a slower home network."), small: true).padding(.top, 10)
             }
+            .padding(.top, 14)
             Check(label: L("Keep translating with the screen off"), on: screenOff) {
                 screenOff = $0
                 Prefs.screenOff = $0

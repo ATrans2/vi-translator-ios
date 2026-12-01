@@ -18,52 +18,60 @@ struct SourcePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            H3(L("Picture source"))
-            Muted(L("The phone reads the game from your console over the home network; the TV keeps showing the console as usual. Only the translations go to the TV."))
-            consoleChoice("ps5", "PlayStation 5", L("PS Remote Play: the phone streams the PS5's picture to read it (no sound). Keep the phone on VI Translator while playing."))
-                .padding(.top, 10)
-            consoleChoice("xbox", "Xbox", Prefs.xboxWebPlayer ? L("Microsoft's Remote Play player, in the app. Keep the phone's screen on while playing.")
-                : L("Xbox Remote Play: the phone streams the Xbox's picture to read it (no sound). Keep the phone on VI Translator while playing."))
-                .padding(.top, 8)
-            if CaptureCard.supported {
-                consoleChoice("capture", L("Capture card"), L("A USB capture card in the iPad's USB-C port, with the console's HDMI in it. Use a card with HDMI out (pass-through) so the TV keeps showing the game."))
-                    .padding(.top, 8)
-            } else {
-                Muted(L("Capture cards work on an iPad with USB-C (iPadOS 17 or newer)."), small: true).padding(.top, 8)
+            PageTitle(L("Source"), sub: L("Where the app reads the game's picture from"))
+            // (the consoles as tiles; what the chosen one does under them)
+            HStack(spacing: 10) {
+                consoleTile("ps5", Icon.source, "PlayStation 5")
+                consoleTile("xbox", Icon.tv, "Xbox")
+                if CaptureCard.supported { consoleTile("capture", Icon.capture, L("Capture card")) }
+            }
+            Muted(about, small: true).padding(.top, 12).padding(.horizontal, 4)
+            if !CaptureCard.supported {
+                Muted(L("Capture cards work on an iPad with USB-C (iPadOS 17 or newer)."), small: true).padding(.top, 6).padding(.horizontal, 4)
             }
             if console == "ps5" { Ps5LinkView() }
             if console == "xbox" { XboxLinkView() }
             if console == "capture" && CaptureCard.supported { captureSetup }
             Group {
-                StreamingSettings(console: console)
-                H3(L("Timing"))
-                TimingForm()
+                if console == "ps5" || (console == "xbox" && !Prefs.xboxWebPlayer), !Schema.items("streaming").isEmpty {
+                    Fold(id: "streaming", icon: "dot.radiowaves.left.and.right", title: L(Schema.title("streaming") ?? "Streaming")) {
+                        StreamingSettings(console: console, titled: false)
+                    }
+                }
+                Fold(id: "timing", icon: "arrow.triangle.2.circlepath", title: L("Timing")) { TimingForm() }
             }
         }
     }
 
-    private func consoleChoice(_ id: String, _ name: String, _ about: String) -> some View {
+    private var about: String {
+        switch console {
+        case "ps5": return L("PS Remote Play: the phone streams the PS5's picture to read it (no sound). Keep the phone on VI Translator while playing.")
+        case "xbox": return Prefs.xboxWebPlayer ? L("Microsoft's Remote Play player, in the app. Keep the phone's screen on while playing.")
+            : L("Xbox Remote Play: the phone streams the Xbox's picture to read it (no sound). Keep the phone on VI Translator while playing.")
+        case "capture": return L("A USB capture card in the iPad's USB-C port, with the console's HDMI in it. Use a card with HDMI out (pass-through) so the TV keeps showing the game.")
+        default: return L("The phone reads the game from your console over the home network; the TV keeps showing the console as usual. Only the translations go to the TV.")
+        }
+    }
+
+    private func consoleTile(_ id: String, _ icon: String, _ name: String) -> some View {
         let on = console == id
         return Button {
             Prefs.console = id
             console = id
             m.rev += 1
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 10) {
-                    Image(systemName: id == "ps5" ? Icon.source : id == "capture" ? Icon.capture : Icon.tv).foregroundColor(on ? k.accentUi : k.muted)
-                    Text(name).font(k.font(k.base + 0.5, .bold)).foregroundColor(k.text)
-                    Spacer()
-                    Image(systemName: Icon.check).foregroundColor(on ? k.accentUi : .clear)
-                }
-                Muted(about, small: true).multilineTextAlignment(.leading)
+            VStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 24, weight: .semibold)).foregroundColor(on ? k.orange : k.muted)
+                Text(name).font(k.font(k.base - 0.5, .bold)).foregroundColor(on ? k.text : k.muted).lineLimit(2).multilineTextAlignment(.center)
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 14).fill(on ? k.accentSoft : k.panel))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(on ? k.accentUi : k.line, lineWidth: on ? 1.5 : 1))
+            .padding(.horizontal, 6).padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: 96)
+            .background(RoundedRectangle(cornerRadius: 20).fill(on ? k.panel2 : k.panel))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(on ? k.accentUi : k.line, lineWidth: on ? 2 : 1))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("console-\(id)")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     /**
@@ -129,17 +137,56 @@ struct SourcePanel: View {
  */
 struct StreamingSettings: View {
     let console: String
+    /** with its heading (else it's in a Fold that has it) */
+    var titled = true
 
     static let psOnly: Set<String> = ["ps5_resolution", "stream_codec", "stream_fps", "stream_bitrate_kbps"]
 
     var body: some View {
         if (console == "ps5" || (console == "xbox" && !Prefs.xboxWebPlayer)) && !Schema.items("streaming").isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                H3(L(Schema.title("streaming") ?? "Streaming"))
+                if titled { H3(L(Schema.title("streaming") ?? "Streaming")) }
                 ConfigItems(section: "streaming", except: console == "ps5" ? ["xbox_resolution"] : StreamingSettings.psOnly)
             }
         }
     }
+}
+
+/** A section that opens and closes (Timing, Streaming): its name in a box, its settings under it while open (kept while the app runs). */
+struct Fold<Content: View>: View {
+    @Environment(\.kit) var k
+    let id: String
+    let icon: String
+    let title: String
+    @ViewBuilder let content: () -> Content
+    @State private var open = false
+
+    var body: some View {
+        Box(pad: 16) {
+            Button {
+                open.toggle()
+                if open { FoldState.opened.insert(id) } else { FoldState.opened.remove(id) }
+            } label: {
+                HStack(spacing: 14) {
+                    IconChip(name: icon, color: k.accentUi)
+                    Text(title).font(k.font(k.base + 1.5, .heavy)).foregroundColor(k.text)
+                    Spacer()
+                    Image(systemName: "chevron.forward").font(.system(size: 14, weight: .semibold)).foregroundColor(k.muted)
+                        .rotationEffect(.degrees(open ? 90 : 0))
+                }
+                .frame(minHeight: 52)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if open { content() }
+        }
+        .padding(.top, 14)
+        .onAppear { open = FoldState.opened.contains(id) }
+    }
+}
+
+enum FoldState {
+    static var opened: Set<String> = []
 }
 
 /** The desktop's Timing form (the core's settings schema): what is read how often, and how long text must settle. */
