@@ -18,6 +18,8 @@ struct Kit {
     var text: Color { Kit.c(dark ? 0xf1ebf8 : 0x241a31) }
     var muted: Color { Kit.c(dark ? 0xa193b5 : 0x6f6283) }
     var neon: Color { Kit.c(dark ? 0x3ef0d8 : 0x0d9488) }
+    var pink: Color { Kit.c(dark ? 0xff5aa5 : 0xe0367f) }
+    var orange: Color { Kit.c(dark ? 0xff9a4a : 0xf07a2a) }
     var accentUi: Color { Kit.c(dark ? 0xff6fae : 0xd42e78) }
     var accentSoft: Color { dark ? Color(red: 1, green: 0x5a / 255, blue: 0xa5 / 255).opacity(0x1f / 255) : Color(red: 0xe0 / 255, green: 0x36 / 255, blue: 0x7f / 255).opacity(0x1a / 255) }
     var stage: Color { Kit.c(dark ? 0x07050b : 0x0d0915) }

@@ -230,9 +230,9 @@ final class XboxStream: NSObject, GameStream, @unchecked Sendable {
         case .SignedOut:
             // (Microsoft no longer takes the saved sign-in: it's forgotten)
             XboxAuth.signOut()
-            return L("Signed out of Microsoft. Sign in again in Setup.")
-        case .SignInRefused: return L("Microsoft refused the sign-in for Remote Play. Sign in again in Setup.")
-        case .NotListed: return L("This Xbox isn't on your Microsoft account's list any more. Choose it again in Setup.")
+            return L("Signed out of Microsoft. Sign in again in Source.")
+        case .SignInRefused: return L("Microsoft refused the sign-in for Remote Play. Sign in again in Source.")
+        case .NotListed: return L("This Xbox isn't on your Microsoft account's list any more. Choose it again in Source.")
         case .NotReady: return L("The Xbox didn't get ready to stream. Check that it's on or asleep (not off), then try again.")
         case let .Refused(kind, detail):
             switch kind {

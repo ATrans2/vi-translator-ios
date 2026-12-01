@@ -1,26 +1,38 @@
 import SwiftUI
 
 /**
- * The app, laid out as the desktop app for a phone (as the Android app): the header (who we are,
- * Setup / Play, what's happening, the quick switches, the app's language and light / dark), then
- * either Play (the picture, what is running, the live translations) or Setup (the desktop's tabs).
- * On an iPad (a wide window) Setup's tabs are a rail at the side and Play is two columns.
+ * The app, as a phone app: one screen at a time over a floating bottom bar (Home, Translator, Source,
+ * Show on, More), as the Android app. Home shows what is happening and starts or stops translating,
+ * with the picture and the live translations; More leads to the less-used screens (Game profile,
+ * Read areas, Game pages, Snapshot) and the app's own settings.
  */
 struct RootView: View {
     @EnvironmentObject var m: AppModel
     @Environment(\.kit) var k
-    @Environment(\.horizontalSizeClass) var size
-    @State private var pickingLanguage = false
 
     var body: some View {
-        VStack(spacing: 0) {
+        ZStack(alignment: .bottom) {
             if m.loaded {
-                header
-                content
+                screen
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                bar
+                    .padding(.horizontal, 14).padding(.bottom, 6)
             } else {
-                Spacer()
-                ProgressView().tint(k.accentUi)
-                Spacer()
+                VStack {
+                    Spacer()
+                    ProgressView().tint(k.accentUi)
+                    Spacer()
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .overlay(alignment: .top) {
+            if !m.savedLabel.isEmpty {
+                Text(m.savedLabel).font(k.font(k.base - 2, .bold)).foregroundColor(k.text)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Capsule().fill(k.panel2))
+                    .overlay(Capsule().stroke(k.line, lineWidth: 1))
+                    .padding(.top, 4)
             }
         }
         .background(k.bg.ignoresSafeArea())
@@ -30,14 +42,7 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { m.askPin != nil }, set: { if !$0 { m.askPin = nil } })) {
             PinSheet(incorrect: m.askPin ?? false).environmentObject(m).environment(\.kit, k)
         }
-        .confirmationDialog(L("App language"), isPresented: $pickingLanguage) {
-            ForEach(I18n.langs, id: \.code) { l in
-                Button(l.name) { m.setLanguage(l.code) }
-            }
-        }
     }
-
-    // ---- the header
 
     /// "dev" for a development build, else "v" and the version (the TestFlight workflow sets the label)
     static var versionLabel: String {
@@ -45,191 +50,165 @@ struct RootView: View {
         return label.isEmpty || label == "dev" ? "dev" : "v" + label
     }
 
-    private var header: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                Image("Logo").resizable().frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 10))
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("VI Translator").font(k.font(k.base + 1.5, .heavy)).foregroundColor(k.text)
-                    Text(Self.versionLabel)
-                        .font(k.font(k.base - 2.5, .bold)).foregroundColor(k.muted)
-                        .environment(\.layoutDirection, .leftToRight)
-                }
-                Spacer()
-                Text(m.savedLabel).font(k.font(k.base - 2.5)).foregroundColor(k.muted)
-                iconButton(Icon.globe, L("App language")) { pickingLanguage = true }
-                iconButton(m.dark ? Icon.sun : Icon.moon, L("Switch between light and dark")) { m.toggleTheme() }
-            }
-            HStack(spacing: 10) {
-                HStack(spacing: 4) {
-                    modeButton("setup", L("Setup"), Icon.setup)
-                    modeButton("play", L("Play"), Icon.play)
-                }
-                .padding(4)
-                .background(Capsule().fill(k.panel2))
-                HStack(spacing: 7) {
-                    Circle().fill(statusColor).frame(width: 7, height: 7)
-                    Text(m.statusText).font(k.font(k.base - 1, .bold)).foregroundColor(m.state == .failed ? k.err : k.text).lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 14).padding(.vertical, 12)
-                .background(Capsule().fill(k.panel2))
-                .overlay(Capsule().stroke(k.line, lineWidth: 1))
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    chip(L("Overlays"), m.cfg.bool("overlays_enabled", true)) { m.cfg.put("overlays_enabled", $0) }
-                    chip(L("Live translations"), m.cfg.bool("live_translations", true)) { m.cfg.put("live_translations", $0) }
-                    chip(L("Preview"), Prefs.preview) { m.setPreview($0) }
-                }
-            }
-        }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .background(k.panel.ignoresSafeArea(edges: .top))
-        .overlay(alignment: .bottom) {
-            // a thin sunset line under the header, like the logo's horizon
-            Rectangle().fill(Kit.sunset).frame(height: 2).opacity(0.85)
-        }
-    }
+    // ---- the floating bottom bar
 
-    private var statusColor: Color {
-        switch m.state {
-        case .idle, .ended: return k.muted
-        case .starting, .connecting: return k.warn
-        case .reading: return k.ok
-        case .failed: return k.err
-        }
-    }
-
-    private func iconButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundColor(k.text)
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(k.panel2))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-
-    private func modeButton(_ id: String, _ label: String, _ icon: String) -> some View {
-        let on = m.mode == id
-        return Button {
-            m.setMode(id)
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 13, weight: .bold))
-                Text(label).font(k.font(k.base, .bold)).lineLimit(1)
-            }
-            .fixedSize()
-            .foregroundColor(on ? .white : k.muted)
-            .padding(.horizontal, 16).frame(minHeight: 40)
-            .background(Capsule().fill(on ? AnyShapeStyle(Kit.sunset) : AnyShapeStyle(Color.clear)))
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func chip(_ label: String, _ on: Bool, _ changed: @escaping (Bool) -> Void) -> some View {
-        Toggle(isOn: Binding(get: { on }, set: { changed($0) })) {
-            Text(label).font(k.font(k.base - 1.5, .bold)).foregroundColor(k.text)
-        }
-        .toggleStyle(.switch)
-        .tint(k.accentUi)
-        .controlSize(.mini)
-        .fixedSize()
-        .padding(.leading, 14).padding(.trailing, 9).padding(.vertical, 4)
-        .background(Capsule().fill(k.panel2))
-        .overlay(Capsule().stroke(k.line, lineWidth: 1))
-    }
-
-    // ---- Play or Setup
-
-    @ViewBuilder private var content: some View {
-        if m.mode == "play" {
-            PlayPanel()
-        } else if size == .regular {
-            HStack(spacing: 0) {
-                ScrollView { VStack(spacing: 4) { tabButtons(vertical: true) }.padding(10) }
-                    .frame(width: 210)
-                    .background(k.panel)
-                Rectangle().fill(k.line).frame(width: 1)
-                panel.frame(maxWidth: .infinity)
-            }
-        } else {
-            VStack(spacing: 0) {
-                ScrollViewReader { proxy in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 4) { tabButtons(vertical: false) }.padding(.horizontal, 10).padding(.vertical, 8)
-                    }
-                    .background(k.panel)
-                    .onAppear { proxy.scrollTo(m.tab, anchor: .center) }
-                }
-                Rectangle().fill(k.line).frame(height: 1)
-                panel
-            }
-        }
-    }
-
-    /** The desktop's rail: Source, Show on, Snapshot, Translator, then the profile and its parts. */
-    static let tabs: [(String, String, String)] = [
+    /** The bottom bar's screens, the start of the bar first. */
+    static let barItems: [(String, String, String)] = [
+        ("home", "Home", "house"),
+        ("translator", "Translator", Icon.translator),
         ("source", "Source", Icon.source),
         ("show", "Show on", Icon.show),
-        ("snapshot", "Snapshot", Icon.snapshot),
-        ("translator", "Translator", Icon.translator),
-        ("profile", "Game profile", Icon.profile),
-        ("areas", "Read areas", Icon.areas),
-        ("pages", "Game pages", Icon.pages),
+        ("more", "More", "square.grid.2x2"),
     ]
 
-    @ViewBuilder private func tabButtons(vertical: Bool) -> some View {
-        ForEach(Self.tabs, id: \.0) { (id, label, icon) in
-            let on = id == m.tab
-            Button {
-                m.tab = id
-            } label: {
-                Group {
-                    if vertical {
-                        HStack(spacing: 10) {
-                            Image(systemName: icon).font(.system(size: 17, weight: .semibold)).frame(width: 24)
-                            Text(L(label)).font(k.font(k.base - 0.5, .bold))
-                            Spacer(minLength: 0)
+    private var bar: some View {
+        let lit = Self.barItems.contains { $0.0 == m.tab } ? m.tab : "more"
+        return HStack(spacing: 0) {
+            ForEach(Self.barItems, id: \.0) { (id, label, icon) in
+                let on = id == lit
+                Button {
+                    m.go(id)
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: icon).font(.system(size: 19, weight: .semibold))
+                        Text(L(label)).font(k.font(k.base - 3, .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .foregroundColor(on ? k.accentUi : k.muted)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(Capsule().fill(on ? k.accentSoft : Color.clear))
+                    .overlay(Capsule().stroke(on ? k.accentUi.opacity(0.35) : Color.clear, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L(label))
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("bar-" + id)
+            }
+        }
+        .padding(6)
+        .background(Capsule().fill(k.panel2).shadow(color: .black.opacity(0.35), radius: 14, y: 4))
+        .overlay(Capsule().stroke(k.line, lineWidth: 1))
+        .frame(maxWidth: 560)
+    }
+
+    // ---- the screen
+
+    @ViewBuilder private var screen: some View {
+        if m.tab == "home" {
+            PlayPanel()
+        } else {
+            ScrollView {
+                VStack(spacing: 0) {
+                    if let sub = AppModel.moreScreens.first(where: { $0.0 == m.tab }) { backRow(L(sub.1)) }
+                    Group {
+                        switch m.tab {
+                        case "translator": TranslatorPanel()
+                        case "show": ShowPanel()
+                        case "more": MorePanel()
+                        case "snapshot": SnapshotPanel()
+                        case "profile": ProfilePanel()
+                        case "areas": AreasPanel()
+                        case "pages": PagesPanel()
+                        default: SourcePanel()
                         }
-                        .padding(.horizontal, 12).padding(.vertical, 11)
-                    } else {
-                        VStack(spacing: 4) {
-                            Image(systemName: icon).font(.system(size: 19, weight: .semibold))
-                            Text(L(label)).font(k.font(k.base - 2, .bold)).lineLimit(1)
-                        }
-                        .padding(.horizontal, 12).padding(.vertical, 9)
-                        .frame(minWidth: 72)
                     }
                 }
-                .foregroundColor(on ? k.accentUi : k.muted)
-                .background(RoundedRectangle(cornerRadius: 10).fill(on ? k.accentSoft : Color.clear))
+                .frame(maxWidth: 760)
+                .padding(.horizontal, 16).padding(.top, 4)
+                // (the end of the content clear of the floating bar)
+                .padding(.bottom, 110)
+                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
-            .id(id)
+            .scrollDismissesKeyboard(.interactively)
+            .id(m.tab)
         }
     }
 
-    @ViewBuilder private var panel: some View {
-        ScrollView {
-            Group {
-                switch m.tab {
-                case "show": ShowPanel()
-                case "snapshot": SnapshotPanel()
-                case "translator": TranslatorPanel()
-                case "profile": ProfilePanel()
-                case "areas": AreasPanel()
-                case "pages": PagesPanel()
-                default: SourcePanel()
+    /** More's screens: their name, and the way back to More. */
+    private func backRow(_ title: String) -> some View {
+        HStack(spacing: 12) {
+            Button { m.go("more") } label: {
+                Image(systemName: "chevron.backward").font(.system(size: 17, weight: .semibold)).foregroundColor(k.text)
+                    .frame(width: 44, height: 44).background(Circle().fill(k.panel2))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("More"))
+            Text(title).font(k.font(k.base + 9, .heavy)).foregroundColor(k.text)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 12).padding(.bottom, 4)
+    }
+}
+
+/**
+ * More: the less-used screens as tiles (Game profile, Read areas, Game pages, Snapshot), then the
+ * app's own settings (its language, light or dark, the Preview switch, the version).
+ */
+struct MorePanel: View {
+    @EnvironmentObject var m: AppModel
+    @Environment(\.kit) var k
+    @State private var pickingLanguage = false
+
+    var body: some View {
+        let _ = m.rev
+        VStack(alignment: .leading, spacing: 0) {
+            PageTitle(L("More"), sub: L("Game and app settings"))
+            HStack(spacing: 12) {
+                tile("profile", Icon.profile, k.accentUi, L("Game profile"), m.cfg.activeProfile().map { Cfg.s($0, "name") } ?? "")
+                tile("areas", Icon.areas, k.orange, L("Read areas"), L("Where the app reads text in the picture"))
+            }
+            HStack(spacing: 12) {
+                tile("pages", Icon.pages, k.neon, L("Game pages"), L("Game pages with ready translations"))
+                tile("snapshot", Icon.snapshot, k.warn, L("Snapshot"), L("Translate the whole picture"))
+            }
+            .padding(.top, 12)
+            SectionTitle(L("App"))
+            Box(pad: 16) {
+                SettingRow(icon: Icon.globe, label: L("App language"), action: { pickingLanguage = true }) {
+                    HStack(spacing: 6) {
+                        Text(I18n.langs.first { $0.code == I18n.code }?.name ?? I18n.code).font(k.font(k.base - 0.5)).foregroundColor(k.muted)
+                        Chevron()
+                    }
+                }
+                Line()
+                SettingRow(icon: m.dark ? Icon.moon : Icon.sun, label: L("Appearance")) {
+                    Segmented(options: [("dark", L("Dark")), ("light", L("Light"))], value: m.dark ? "dark" : "light") { m.setDark($0 == "dark") }
+                        .frame(width: 170)
+                }
+                Line()
+                SettingRow(icon: "eye", label: L("Preview")) {
+                    Toggle("", isOn: Binding(get: { Prefs.preview }, set: { m.setPreview($0) })).labelsHidden().tint(k.accentUi)
+                        .accessibilityLabel(L("Preview"))
+                }
+                Line()
+                SettingRow(icon: "info.circle", label: L("Version")) {
+                    Text(RootView.versionLabel).font(k.font(k.base - 0.5)).foregroundColor(k.muted)
+                        .environment(\.layoutDirection, .leftToRight)
                 }
             }
-            .frame(maxWidth: 760)
-            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 40)
-            .frame(maxWidth: .infinity)
+
         }
-        .scrollDismissesKeyboard(.interactively)
-        .id(m.tab)
+        .confirmationDialog(L("App language"), isPresented: $pickingLanguage) {
+            ForEach(I18n.langs, id: \.code) { l in
+                Button(l.name) { m.setLanguage(l.code) }
+            }
+        }
+    }
+
+    private func tile(_ id: String, _ icon: String, _ color: Color, _ title: String, _ sub: String) -> some View {
+        Button { m.go(id) } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                IconChip(name: icon, color: color)
+                Text(title).font(k.font(k.base + 2, .heavy)).foregroundColor(k.text).padding(.top, 14).padding(.bottom, 2)
+                Text(sub).font(k.font(k.base - 1.5)).foregroundColor(k.muted).lineLimit(3).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 22).fill(k.panel))
+            .overlay(RoundedRectangle(cornerRadius: 22).stroke(k.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("more-" + id)
     }
 }
 
