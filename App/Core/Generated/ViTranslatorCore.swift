@@ -4492,7 +4492,8 @@ public struct XboxHomeCheck: Equatable, Hashable {
     public var nextMs: UInt32
     /**
      * this check, for the status line: the app in front, "none" when the console names none, or the
-     * error asking for it (e.g. "HTTP 403 from xccs.xboxlive.com")
+     * error asking for it (e.g. "HTTP 403 from xccs.xboxlive.com"); "presence: …" once asked
+     * through Xbox Live presence (a console whose status names no app)
      */
     public var result: String
 
@@ -4510,7 +4511,8 @@ public struct XboxHomeCheck: Equatable, Hashable {
          */nextMs: UInt32, 
         /**
          * this check, for the status line: the app in front, "none" when the console names none, or the
-         * error asking for it (e.g. "HTTP 403 from xccs.xboxlive.com")
+         * error asking for it (e.g. "HTTP 403 from xccs.xboxlive.com"); "presence: …" once asked
+         * through Xbox Live presence (a console whose status names no app)
          */result: String) {
         self.action = action
         self.paused = paused
