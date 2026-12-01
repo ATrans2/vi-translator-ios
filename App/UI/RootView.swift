@@ -26,6 +26,11 @@ struct RootView: View {
                 .frame(maxWidth: .infinity)
             }
         }
+        // (the status bar's strip, the time and the battery, on the app's ground: a screen scrolled up goes under
+        // it, not through it)
+        .overlay(alignment: .top) {
+            k.bg.frame(height: 0).ignoresSafeArea(edges: .top).allowsHitTesting(false)
+        }
         .overlay(alignment: .top) {
             if !m.savedLabel.isEmpty {
                 Text(m.savedLabel).font(k.font(k.base - 2, .bold)).foregroundColor(k.text)

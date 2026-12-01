@@ -189,6 +189,10 @@ final class Cfg {
 
     func areaList() -> [NSMutableDictionary] { areas().compactMap { $0 as? NSMutableDictionary } }
 
+    /** The read areas the player places and edits: not the game's parts the app reads by itself (GTA VI's help box,
+     *  `unlisted`, switched in Game pages). */
+    func editableAreas() -> [NSMutableDictionary] { areaList().filter { !Cfg.b($0, "unlisted", false) } }
+
     private func child<V: AnyObject>(_ k: String, _ make: @autoclosure () -> V) -> V {
         if let v = c[k] as? V { return v }
         let v = make()

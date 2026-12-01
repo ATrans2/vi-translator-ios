@@ -112,7 +112,7 @@ struct AreasPanel: View {
                 .padding(.top, 12)
             if !locked { Muted(L("Drag a box to move it, drag its corners to resize.") + " " + L("The blue box is where its translation goes: drag it too."), small: true).padding(.top, 6) }
             Check(label: L("Show sample text"), on: showSample) { showSample = $0 }
-            ForEach(cfg.areaList().map { (Cfg.s($0, "id"), $0) }, id: \.0) { item in
+            ForEach(cfg.editableAreas().map { (Cfg.s($0, "id"), $0) }, id: \.0) { item in
                 areaCard(item.1, selected: item.0 == sel, locked: locked)
             }
             KButton(L("＋ Add read area"), primary: true) { addArea() }

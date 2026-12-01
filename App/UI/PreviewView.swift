@@ -57,7 +57,7 @@ final class PreviewView: UIView {
         }
         guard let cfg else { return }
         let style = cfg.style()
-        for a in cfg.areaList() {
+        for a in cfg.editableAreas() {
             let id = Cfg.s(a, "id")
             let sel = id == selected
             let enabled = Cfg.b(a, "enabled", true)
@@ -252,14 +252,14 @@ final class PreviewView: UIView {
     /** What is under [p]: the selected area's corners and region first, then the smallest area under it. */
     private func hit(_ p: CGPoint) -> (area: NSMutableDictionary, part: Part)? {
         guard let cfg, showAreas else { return nil }
-        if editable, !cfg.locked(), let a = cfg.areaList().first(where: { Cfg.s($0, "id") == selected }) {
+        if editable, !cfg.locked(), let a = cfg.editableAreas().first(where: { Cfg.s($0, "id") == selected }) {
             let r = rectOf(a), b = bandOf(a)
             if hypot(p.x - r.maxX, p.y - r.maxY) < 22 { return (a, .areaCorner) }
             if hypot(p.x - b.maxX, p.y - b.maxY) < 22 { return (a, .bandCorner) }
             if r.contains(p) { return (a, .area) }
             if b.contains(p) { return (a, .band) }
         }
-        let a = cfg.areaList().filter { rectOf($0).contains(p) }.min { Cfg.d($0, "w") * Cfg.d($0, "h") < Cfg.d($1, "w") * Cfg.d($1, "h") }
+        let a = cfg.editableAreas().filter { rectOf($0).contains(p) }.min { Cfg.d($0, "w") * Cfg.d($0, "h") < Cfg.d($1, "w") * Cfg.d($1, "h") }
         return a.map { ($0, .area) }
     }
 
