@@ -104,10 +104,8 @@ struct AreasPanel: View {
             H3(L("Read areas"))
             Muted(L("Each area is read separately. Position and size are a percentage of the window, so they stay right if the window is resized."))
             // the picture with the areas: drag a box to move it, its corner to resize
-            PreviewRepresentable(image: m.picture.image, lines: [], drawText: false, sample: showSample ? sample : nil, selected: sel, showAreas: true,
-                                 editable: !locked, rev: m.rev,
-                                 moved: { _ in cfg.touched("areas") },
-                                 tapped: { selected = $0 })
+            AreasPicture(feed: m.picture, sample: showSample ? sample : nil, selected: sel, editable: !locked,
+                         moved: { _ in cfg.touched("areas") }, tapped: { selected = $0 })
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(k.line, lineWidth: 1))
@@ -297,6 +295,25 @@ struct AreasPanel: View {
         cfg.areas().add(a)
         selected = id
         cfg.touched("areas")
+    }
+}
+
+/** The Read areas tab's picture: the console's video (or the last picture) with the areas over it. */
+struct AreasPicture: View {
+    @EnvironmentObject var m: AppModel
+    @ObservedObject var feed: PictureFeed
+    let sample: String?
+    let selected: String?
+    let editable: Bool
+    let moved: (NSMutableDictionary) -> Void
+    let tapped: (String) -> Void
+
+    var body: some View {
+        ZStack {
+            if feed.video { VideoSurface() }
+            PreviewRepresentable(image: feed.image, lines: [], drawText: false, sample: sample, selected: selected, showAreas: true,
+                                 editable: editable, rev: m.rev, overVideo: feed.video, moved: moved, tapped: tapped)
+        }
     }
 }
 

@@ -69,12 +69,6 @@ enum Prefs {
         set { d.set(newValue, forKey: "phone_volume") }
     }
 
-    /** the PS5 picture's frames a second in the app's preview: 10, 15 (the default) or 30 (the stream's own) */
-    static var previewFps: Int {
-        get { d.object(forKey: "preview_fps") as? Int ?? 15 }
-        set { d.set(newValue, forKey: "preview_fps") }
-    }
-
     /** the capture card chosen in Source (its unique ID; none: the first connected) */
     static var captureCard: String {
         get { d.string(forKey: "capture_card") ?? "" }

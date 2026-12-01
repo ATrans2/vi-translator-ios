@@ -107,12 +107,6 @@ struct ShowPanel: View {
           }
           Group {
             H3(L("Preview"))
-            Field(label: L("PS5 picture in the app (frames per second)"), help: L("Only what the app shows: the reading and the TVs don't change. 30 is the stream's own; fewer saves battery.")) {
-                Select(options: [("10", "10"), ("15", "15"), ("30", "30")], value: String(Prefs.previewFps)) {
-                    Prefs.previewFps = Int($0) ?? 15
-                    m.rev += 1
-                }
-            }
             // the fps badge and its corner (the core's settings schema)
             ConfigItems(section: "preview")
           }
