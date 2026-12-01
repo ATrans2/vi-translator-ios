@@ -64,29 +64,39 @@ enum XboxAuth {
                           interval: Int(c.intervalS), expiresAt: Date().addingTimeInterval(Double(c.expiresInS)))
     }
 
+    /** How a wait for the code's sign-in ended. */
+    enum SignIn: Equatable {
+        case done
+        case cancelled
+        /** Microsoft's reason ("expired_token", "access_denied" …; "expired_token" too when the code ran out here) */
+        case failed(reason: String)
+    }
+
     /**
-     * Waits for the user to enter [dc] (polling as Microsoft asks, RFC 8628): true once signed in,
-     * false if the code expired or was declined. Cancelling the task stops it.
+     * Waits for the user to enter [dc] (polling as Microsoft asks, RFC 8628) until signed in, the code
+     * expired or was refused (Microsoft's reason), or the task is cancelled. A failed ask (no network
+     * for a moment, a server hiccup) keeps the wait going: only Microsoft's own refusal ends it.
      */
-    static func waitForSignIn(_ dc: DeviceCode) async -> Bool {
+    static func waitForSignIn(_ dc: DeviceCode) async -> SignIn {
         var interval = dc.interval
-        while !Task.isCancelled && Date() < dc.expiresAt {
+        while Date() < dc.expiresAt {
+            if Task.isCancelled { return .cancelled }
             try? await Task.sleep(nanoseconds: UInt64(interval) * 1_000_000_000)
-            if Task.isCancelled { return false }
+            if Task.isCancelled { return .cancelled }
             do {
                 switch try await offThread({ try xboxPollCode(deviceCode: dc.deviceCode) }) {
                 case .pending: continue
                 case .slowDown: interval += 5
                 case let .done(refreshToken):
                     keep(refreshToken)
-                    return true
-                case .failed: return false
+                    return .done
+                case let .failed(reason): return .failed(reason: reason)
                 }
             } catch {
                 // (no network for a moment: keep waiting)
             }
         }
-        return false
+        return Task.isCancelled ? .cancelled : .failed(reason: "expired_token")
     }
 
     static var signedIn: Bool { Keychain.get("refresh") != nil }
