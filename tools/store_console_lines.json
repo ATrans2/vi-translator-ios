@@ -1,0 +1,242 @@
+{
+ "ar-SA": {
+  "3": "يتصل الهاتف بجهاز الألعاب الخاص بك عبر شبكتك المنزلية باستخدام Remote Play، ويقرأ نصوص اللعبة وأهدافها ويترجمها. تُرسَل الترجمات إلى تطبيق VI Translator على تلفازك، فيعرضها فوق اللعبة في مكانها المناسب. يواصل التلفاز عرض صورة جهاز الألعاب نفسها بجودتها الكاملة، وتلعب بيد التحكم كالمعتاد.",
+  "5": "• اربط جهاز الألعاب مرة واحدة داخل التطبيق",
+  "13": "• جهاز ألعاب، وتلفاز ذكي عليه تطبيق VI Translator للتلفاز، وكلها على الشبكة المنزلية نفسها",
+  "14": "• لبعض أجهزة الألعاب، حساب ثانٍ لـ Remote Play: يُسجَّل الدخول به على الجهاز",
+  "20": "VI Translator مشروع غير رسمي من صنع المعجبين، ولا يرتبط بأي شركة مصنّعة لأجهزة الألعاب أو بأي ناشر ألعاب ولا يحظى بتأييدها. جميع العلامات التجارية مملوكة لأصحابها.",
+  "keywords": "مترجم,ترجمة,ترجمة الألعاب,ترجمة فورية,ترجمة عربية,جهاز ألعاب,تلفاز,ألعاب,نصوص,كونسول"
+ },
+ "bn-BD": {
+  "3": "ফোনটি Remote Play-এর মাধ্যমে আপনার হোম নেটওয়ার্কে আপনার গেমিং কনসোলের সঙ্গে যুক্ত হয়, গেমের সাবটাইটেল আর মিশনের লক্ষ্যগুলো পড়ে অনুবাদ করে। অনুবাদগুলো আপনার টিভির VI Translator অ্যাপে যায়, যা সেগুলো গেমের ওপর ঠিক জায়গামতো দেখায়। টিভিতে কনসোলের নিজস্ব ছবিই পূর্ণ মানে দেখা যেতে থাকে, আর আপনি আগের মতোই কন্ট্রোলার দিয়ে খেলেন।",
+  "5": "• অ্যাপের ভেতরেই একবার আপনার কনসোল লিংক করুন",
+  "13": "• একটি গেমিং কনসোল, আর VI Translator টিভি অ্যাপসহ একটি স্মার্ট টিভি, সবই একই হোম নেটওয়ার্কে",
+  "14": "• কিছু কনসোলের জন্য Remote Play-এর দ্বিতীয় একটি অ্যাকাউন্ট: সেটি কনসোলে সাইন ইন করে",
+  "20": "VI Translator একটি অনানুষ্ঠানিক ফ্যান প্রজেক্ট, কোনো কনসোল নির্মাতা বা গেম প্রকাশকের সঙ্গে যুক্ত নয় বা তাদের দ্বারা অনুমোদিত নয়। সব ট্রেডমার্ক তাদের নিজ নিজ মালিকের।",
+  "keywords": "অনুবাদ,সাবটাইটেল,গেম,কনসোল,গেমিং,টিভি,লাইভ,অনুবাদক"
+ },
+ "cs": {
+  "3": "Telefon se přes domácí síť připojí k tvé herní konzoli pomocí Remote Play, čte titulky a úkoly hry a překládá je. Překlady putují do aplikace VI Translator na tvé televizi, která je vykreslí přes hru, přesně tam, kam patří. Televize dál ukazuje vlastní obraz konzole v plné kvalitě a hraješ s ovladačem jako obvykle.",
+  "5": "• Propoj konzoli jednou, přímo v aplikaci",
+  "13": "• Herní konzoli a chytrou televizi s aplikací VI Translator pro TV, vše ve stejné domácí síti",
+  "14": "• U některých konzolí druhý účet pro Remote Play: přihlásí se na konzoli",
+  "20": "VI Translator je neoficiální fanouškovský projekt, který není spojen s žádným výrobcem konzolí ani vydavatelem her, ani jimi podporován. Všechny ochranné známky patří jejich příslušným vlastníkům.",
+  "keywords": "překladač,titulky,překlad,konzole,hraní,remote play,TV,hry,živě"
+ },
+ "de-DE": {
+  "3": "Das Handy verbindet sich per Remote Play über dein Heimnetz mit deiner Spielkonsole, liest die Untertitel und Ziele des Spiels und übersetzt sie. Die Übersetzungen gehen an die App VI Translator auf deinem Fernseher, die sie genau dort über dem Spiel einblendet, wo sie hingehören. Der Fernseher zeigt weiter das Bild der Konsole selbst in voller Qualität, und du spielst wie gewohnt mit deinem Controller.",
+  "5": "• Konsole einmal in der App verknüpfen",
+  "13": "• Eine Spielkonsole und einen Smart-TV mit der TV-App VI Translator, alle im selben Heimnetz",
+  "14": "• Für manche Konsolen ein zweites Konto für Remote Play: Es meldet sich auf der Konsole an",
+  "20": "VI Translator ist ein inoffizielles Fanprojekt, das weder mit einem Konsolenhersteller noch mit einem Spielepublisher verbunden ist oder von ihnen unterstützt wird. Alle Marken gehören ihren jeweiligen Inhabern.",
+  "keywords": "Übersetzer,Untertitel,übersetzen,Konsole,Gaming,Remote Play,TV,Spiele,live"
+ },
+ "el": {
+  "3": "Το κινητό συνδέεται στην κονσόλα παιχνιδιών σου μέσω του οικιακού σου δικτύου με το Remote Play, διαβάζει τους υπότιτλους και τους στόχους του παιχνιδιού και τους μεταφράζει. Οι μεταφράσεις πηγαίνουν στην εφαρμογή VI Translator στην τηλεόρασή σου, η οποία τις σχεδιάζει πάνω από το παιχνίδι, εκεί όπου ανήκουν. Η τηλεόραση συνεχίζει να δείχνει την εικόνα της ίδιας της κονσόλας σε πλήρη ποιότητα, και παίζεις με το χειριστήριό σου όπως πάντα.",
+  "5": "• Σύνδεσε την κονσόλα σου μία φορά, μέσα στην εφαρμογή",
+  "13": "• Μια κονσόλα παιχνιδιών και μια έξυπνη τηλεόραση με την εφαρμογή VI Translator για TV, όλα στο ίδιο οικιακό δίκτυο",
+  "14": "• Για ορισμένες κονσόλες, έναν δεύτερο λογαριασμό για το Remote Play: συνδέεται στην κονσόλα",
+  "20": "Το VI Translator είναι ένα ανεπίσημο έργο θαυμαστών, χωρίς σχέση με κάποιον κατασκευαστή κονσολών ή εκδότη παιχνιδιών και χωρίς την έγκρισή τους. Όλα τα εμπορικά σήματα ανήκουν στους αντίστοιχους κατόχους τους.",
+  "keywords": "μετάφραση,υπότιτλοι,μεταφραστής,κονσόλα,gaming,τηλεόραση,παιχνίδια,live"
+ },
+ "en-US": {
+  "3": "The phone connects to your gaming console over your home network with Remote Play, reads the game's subtitles and objectives, and translates them. The translations go to the VI Translator app on your TV, which draws them over the game where they belong. The TV keeps showing the console's own picture at full quality, and you play with your controller as usual.",
+  "5": "• Link your console once, in the app",
+  "13": "• A gaming console and a smart TV with the VI Translator TV app, all on the same home network",
+  "14": "• For some consoles, a second account for Remote Play: it signs in on the console",
+  "20": "VI Translator is an unofficial fan project, not affiliated with or endorsed by any console maker or game publisher. All trademarks belong to their respective owners.",
+  "keywords": "translator,subtitles,translate,console,gaming,remote play,TV,Arabic,live,captions,game,overlay"
+ },
+ "es-ES": {
+  "3": "El móvil se conecta a tu consola de videojuegos a través de tu red doméstica con Remote Play, lee los subtítulos y los objetivos del juego, y los traduce. Las traducciones van a la app VI Translator de tu televisor, que las dibuja sobre el juego, justo donde tienen que estar. El televisor sigue mostrando la imagen de la propia consola con toda su calidad, y juegas con tu mando como siempre.",
+  "5": "• Vincula tu consola una sola vez, desde la app",
+  "13": "• Una consola de videojuegos y una smart TV con la app VI Translator para TV, todo en la misma red doméstica",
+  "14": "• Para algunas consolas, una segunda cuenta para Remote Play: inicia sesión en la consola",
+  "20": "VI Translator es un proyecto no oficial creado por fans, sin afiliación ni respaldo de ningún fabricante de consolas ni editor de videojuegos. Todas las marcas comerciales pertenecen a sus respectivos propietarios.",
+  "keywords": "traductor,subtítulos,traducir,consola,videojuegos,remote play,TV,juegos,en directo"
+ },
+ "es-MX": {
+  "3": "El celular se conecta a tu consola de videojuegos por la red de tu casa con Remote Play, lee los subtítulos y los objetivos del juego, y los traduce. Las traducciones van a la app VI Translator de tu TV, que las dibuja sobre el juego, justo donde van. La TV sigue mostrando la imagen de la propia consola con calidad completa, y juegas con tu control como siempre.",
+  "5": "• Vincula tu consola una sola vez, desde la app",
+  "13": "• Una consola de videojuegos, y una smart TV con la app VI Translator para TV, todo en la misma red de tu casa",
+  "14": "• Para algunas consolas, una segunda cuenta para Remote Play: inicia sesión en la consola",
+  "20": "VI Translator es un proyecto no oficial hecho por fans, sin afiliación ni respaldo de ningún fabricante de consolas ni editor de videojuegos. Todas las marcas comerciales pertenecen a sus respectivos propietarios.",
+  "keywords": "traductor,subtítulos,traducir,consola,videojuegos,remote play,TV,juegos,en vivo"
+ },
+ "fr-FR": {
+  "3": "Le téléphone se connecte à ta console de jeu via ton réseau domestique avec Remote Play, lit les sous-titres et les objectifs du jeu, et les traduit. Les traductions sont envoyées à l'appli VI Translator sur ta TV, qui les affiche par-dessus le jeu, exactement là où elles doivent être. La TV continue d'afficher l'image de la console elle-même en pleine qualité, et tu joues avec ta manette comme d'habitude.",
+  "5": "• Associe ta console une seule fois, dans l'appli",
+  "13": "• Une console de jeu et une smart TV avec l'appli TV VI Translator, le tout sur le même réseau domestique",
+  "14": "• Pour certaines consoles, un second compte pour Remote Play : il se connecte sur la console",
+  "20": "VI Translator est un projet de fan non officiel, qui n'est affilié à aucun fabricant de consoles ni à aucun éditeur de jeux, et n'est approuvé par aucun d'eux. Toutes les marques appartiennent à leurs propriétaires respectifs.",
+  "keywords": "traducteur,sous-titres,traduire,console,jeu vidéo,remote play,TV,jeux,direct"
+ },
+ "hi": {
+  "3": "फ़ोन Remote Play के ज़रिए आपके होम नेटवर्क पर आपके गेमिंग कंसोल से जुड़ता है, गेम के सबटाइटल और ऑब्जेक्टिव पढ़ता है, और उनका अनुवाद करता है। अनुवाद आपके टीवी पर VI Translator ऐप को भेजे जाते हैं, जो उन्हें गेम के ऊपर ठीक उनकी जगह पर दिखाता है। टीवी पर कंसोल की अपनी तस्वीर पूरी क्वालिटी में दिखती रहती है, और आप हमेशा की तरह अपने कंट्रोलर से खेलते हैं।",
+  "5": "• ऐप में ही अपने कंसोल को एक बार लिंक करें",
+  "13": "• एक गेमिंग कंसोल, और VI Translator टीवी ऐप वाला स्मार्ट टीवी, सभी उसी होम नेटवर्क पर",
+  "14": "• कुछ कंसोल के लिए, Remote Play के लिए एक दूसरा अकाउंट: यह कंसोल पर साइन इन करता है",
+  "20": "VI Translator एक अनौपचारिक फ़ैन प्रोजेक्ट है, जो किसी भी कंसोल निर्माता या गेम पब्लिशर से न तो जुड़ा है और न ही उनके द्वारा समर्थित है। सभी ट्रेडमार्क अपने-अपने मालिकों के हैं।",
+  "keywords": "अनुवाद,सबटाइटल,अनुवादक,गेम,कंसोल,गेमिंग,टीवी,लाइव"
+ },
+ "id": {
+  "3": "Ponsel terhubung ke konsol game kamu lewat jaringan rumah dengan Remote Play, membaca subtitle dan tujuan game, lalu menerjemahkannya. Terjemahannya dikirim ke aplikasi VI Translator di TV kamu, yang menampilkannya di atas game, tepat di tempatnya. TV tetap menampilkan gambar asli konsol dengan kualitas penuh, dan kamu bermain dengan controller seperti biasa.",
+  "5": "• Tautkan konsol kamu sekali, di dalam aplikasi",
+  "13": "• Konsol game dan smart TV dengan aplikasi TV VI Translator, semuanya di jaringan rumah yang sama",
+  "14": "• Untuk beberapa konsol, akun kedua untuk Remote Play: akun ini masuk di konsol",
+  "20": "VI Translator adalah proyek penggemar tidak resmi, tidak berafiliasi dengan maupun didukung oleh produsen konsol atau penerbit game mana pun. Semua merek dagang adalah milik pemiliknya masing-masing.",
+  "keywords": "penerjemah,subtitle,terjemahan,konsol,gaming,remote play,TV,game,langsung"
+ },
+ "it": {
+  "3": "Il telefono si collega alla tua console da gioco tramite la rete di casa con Remote Play, legge i sottotitoli e gli obiettivi del gioco e li traduce. Le traduzioni arrivano all'app VI Translator sulla TV, che le disegna sopra il gioco, proprio dove devono stare. La TV continua a mostrare l'immagine della console in piena qualità e giochi con il controller come sempre.",
+  "5": "• Collega la tua console una volta sola, nell'app",
+  "13": "• Una console da gioco e una smart TV con l'app VI Translator per TV, tutte sulla stessa rete di casa",
+  "14": "• Per alcune console, un secondo account per Remote Play: accede sulla console",
+  "20": "VI Translator è un progetto amatoriale non ufficiale, non affiliato né approvato da alcun produttore di console o editore di videogiochi. Tutti i marchi appartengono ai rispettivi proprietari.",
+  "keywords": "traduttore,sottotitoli,tradurre,console,videogiochi,remote play,TV,giochi,dal vivo"
+ },
+ "ja": {
+  "3": "スマートフォンがホームネットワーク経由のRemote Playでゲーム機に接続し、ゲームの字幕や目標を読み取って翻訳します。翻訳はテレビのVI Translatorアプリに送られ、ゲーム画面の本来あるべき位置に表示されます。テレビにはゲーム機の映像がそのままの画質で映り、コントローラーでいつもどおりプレイできます。",
+  "5": "• アプリ内でゲーム機を一度だけリンク",
+  "13": "• ゲーム機と、VI Translatorテレビアプリを入れたスマートテレビ。すべて同じホームネットワーク内",
+  "14": "• 一部のゲーム機ではRemote Play用の2つ目のアカウント：このアカウントでゲーム機にサインインします",
+  "20": "VI Translatorは非公式のファンプロジェクトであり、いかなるゲーム機メーカーやゲームパブリッシャーとも提携しておらず、承認も受けていません。すべての商標は各所有者に帰属します。",
+  "keywords": "翻訳,字幕,ゲーム,ゲーム機,ゲーミング,リモートプレイ,テレビ,リアルタイム,翻訳アプリ"
+ },
+ "ko": {
+  "3": "휴대폰이 홈 네트워크에서 Remote Play로 게임 콘솔에 연결해 게임의 자막과 목표를 읽고 번역합니다. 번역은 TV의 VI Translator 앱으로 전송되고, TV 앱이 게임 화면의 원래 자리에 번역을 띄웁니다. TV에는 콘솔 화면이 원래 화질 그대로 계속 나오고, 평소처럼 컨트롤러로 플레이합니다.",
+  "5": "• 앱 안에서 콘솔을 한 번만 연결",
+  "13": "• 게임 콘솔, 그리고 VI Translator TV 앱이 설치된 스마트 TV, 모두 같은 홈 네트워크에 연결",
+  "14": "• 일부 콘솔의 경우 Remote Play용 두 번째 계정: 이 계정으로 콘솔에 로그인합니다",
+  "20": "VI Translator는 비공식 팬 프로젝트로, 어떤 콘솔 제조사나 게임 퍼블리셔와도 제휴 관계가 없으며 보증을 받지 않았습니다. 모든 상표는 각 소유자의 자산입니다.",
+  "keywords": "번역,자막,번역기,게임,콘솔,게이밍,리모트 플레이,TV,실시간"
+ },
+ "mr-IN": {
+  "3": "फोन तुमच्या घरच्या नेटवर्कवरून Remote Play द्वारे तुमच्या गेमिंग कन्सोलशी जोडला जातो, गेमचे सबटायटल्स आणि उद्दिष्टे वाचतो, आणि त्यांचे भाषांतर करतो. भाषांतरे तुमच्या टीव्हीवरील VI Translator ॲपकडे जातात, जे ती गेमवर अगदी योग्य जागी दाखवते. टीव्हीवर कन्सोलचे स्वतःचे चित्र पूर्ण गुणवत्तेत दिसत राहते, आणि तुम्ही नेहमीप्रमाणे कंट्रोलरने खेळता.",
+  "5": "• ॲपमध्येच तुमचा कन्सोल एकदाच लिंक करा",
+  "13": "• गेमिंग कन्सोल, आणि VI Translator टीव्ही ॲप असलेला स्मार्ट टीव्ही, सर्व त्याच घरच्या नेटवर्कवर",
+  "14": "• काही कन्सोलसाठी, Remote Play साठी दुसरे खाते: ते कन्सोलवर साइन इन करते",
+  "20": "VI Translator हा एक अनधिकृत फॅन प्रोजेक्ट आहे; तो कोणत्याही कन्सोल निर्मात्याशी किंवा गेम प्रकाशकाशी संलग्न नाही किंवा त्यांनी त्याला मान्यता दिलेली नाही. सर्व ट्रेडमार्क त्यांच्या संबंधित मालकांचे आहेत.",
+  "keywords": "भाषांतर,सबटायटल,गेम,कन्सोल,गेमिंग,टीव्ही,लाइव्ह"
+ },
+ "ms": {
+  "3": "Telefon menyambung ke konsol permainan anda melalui rangkaian rumah anda dengan Remote Play, membaca sari kata dan objektif permainan, dan menterjemahkannya. Terjemahan dihantar ke apl VI Translator pada TV anda, yang memaparkannya di atas permainan, tepat di tempatnya. TV terus memaparkan gambar konsol itu sendiri dalam kualiti penuh, dan anda bermain dengan pengawal seperti biasa.",
+  "5": "• Pautkan konsol anda sekali, dalam apl",
+  "13": "• Konsol permainan dan TV pintar dengan apl TV VI Translator, semuanya pada rangkaian rumah yang sama",
+  "14": "• Untuk sesetengah konsol, akaun kedua untuk Remote Play: akaun ini log masuk pada konsol",
+  "20": "VI Translator ialah projek peminat tidak rasmi, tidak bergabung dengan atau disokong oleh mana-mana pengeluar konsol atau penerbit permainan. Semua tanda dagangan ialah milik pemilik masing-masing.",
+  "keywords": "penterjemah,sari kata,terjemahan,konsol,gaming,remote play,TV,permainan,langsung"
+ },
+ "nl-NL": {
+  "3": "De telefoon maakt via je thuisnetwerk verbinding met je gameconsole met Remote Play, leest de ondertitels en doelen van de game en vertaalt ze. De vertalingen gaan naar de VI Translator-app op je tv, die ze over de game zet, precies waar ze horen. De tv blijft het eigen beeld van de console in volle kwaliteit tonen, en je speelt gewoon met je controller.",
+  "5": "• Koppel je console één keer, in de app",
+  "13": "• Een gameconsole en een smart-tv met de VI Translator-tv-app, allemaal op hetzelfde thuisnetwerk",
+  "14": "• Voor sommige consoles een tweede account voor Remote Play: dat logt in op de console",
+  "20": "VI Translator is een onofficieel fanproject, niet verbonden aan of goedgekeurd door een consolemaker of gamepublisher. Alle handelsmerken zijn eigendom van hun respectieve eigenaren.",
+  "keywords": "vertaler,ondertiteling,vertalen,console,gaming,remote play,tv,games,live"
+ },
+ "pl": {
+  "3": "Telefon łączy się z Twoją konsolą do gier przez sieć domową za pomocą Remote Play, odczytuje napisy i cele z gry, a następnie je tłumaczy. Tłumaczenia trafiają do aplikacji VI Translator na telewizorze, która wyświetla je na obrazie gry – dokładnie tam, gdzie ich miejsce. Telewizor nadal pokazuje obraz prosto z konsoli w pełnej jakości, a Ty grasz jak zwykle na kontrolerze.",
+  "5": "• Połącz konsolę jeden raz, w aplikacji",
+  "13": "• Konsola do gier oraz smart TV z aplikacją VI Translator na telewizor – wszystko w tej samej sieci domowej",
+  "14": "• W przypadku niektórych konsol drugie konto do Remote Play: loguje się ono na konsoli",
+  "20": "VI Translator to nieoficjalny projekt fanowski, niepowiązany z żadnym producentem konsol ani wydawcą gier ani przez nich niewspierany. Wszystkie znaki towarowe należą do ich odpowiednich właścicieli.",
+  "keywords": "tłumacz,napisy,tłumaczenie,konsola,gaming,remote play,TV,gry,na żywo"
+ },
+ "pt-BR": {
+  "3": "O celular se conecta ao seu console de videogame pela sua rede doméstica com o Remote Play, lê as legendas e os objetivos do jogo e os traduz. As traduções vão para o app VI Translator na sua TV, que as exibe sobre o jogo, no lugar certo. A TV continua mostrando a imagem do próprio console com qualidade total, e você joga com o seu controle como sempre.",
+  "5": "• Vincule seu console uma única vez, no app",
+  "13": "• Um console de videogame e uma smart TV com o app VI Translator para TV, todos na mesma rede doméstica",
+  "14": "• Para alguns consoles, uma segunda conta para o Remote Play: ela entra no console",
+  "20": "O VI Translator é um projeto não oficial feito por fãs, sem afiliação nem endosso de nenhuma fabricante de consoles ou publicadora de jogos. Todas as marcas comerciais pertencem a seus respectivos proprietários.",
+  "keywords": "tradutor,legendas,traduzir,console,videogame,remote play,TV,jogos,ao vivo"
+ },
+ "ro": {
+  "3": "Telefonul se conectează la consola ta de jocuri prin rețeaua de acasă cu Remote Play, citește subtitrările și obiectivele jocului și le traduce. Traducerile ajung la aplicația VI Translator de pe televizor, care le afișează peste joc, exact acolo unde le e locul. Televizorul arată în continuare imaginea consolei la calitate maximă, iar tu joci cu controllerul ca de obicei.",
+  "5": "• Îți asociezi consola o singură dată, în aplicație",
+  "13": "• O consolă de jocuri și un smart TV cu aplicația VI Translator pentru TV, toate în aceeași rețea de acasă",
+  "14": "• Pentru unele console, un al doilea cont pentru Remote Play: acesta se conectează pe consolă",
+  "20": "VI Translator este un proiect neoficial creat de fani, neafiliat și neaprobat de vreun producător de console sau editor de jocuri. Toate mărcile comerciale aparțin proprietarilor lor.",
+  "keywords": "traducător,subtitrări,traducere,consolă,gaming,remote play,TV,jocuri,live"
+ },
+ "ru": {
+  "3": "Телефон подключается к твоей игровой консоли по домашней сети через Remote Play, считывает субтитры и задания игры и переводит их. Переводы отправляются в приложение VI Translator на телевизоре, которое выводит их поверх игры — именно там, где им место. Телевизор по-прежнему показывает собственное изображение консоли в полном качестве, а ты, как обычно, играешь с геймпадом.",
+  "5": "• Один раз привяжи консоль прямо в приложении",
+  "13": "• Игровая консоль и смарт-телевизор с приложением VI Translator для ТВ, всё в одной домашней сети",
+  "14": "• Для некоторых консолей — второй аккаунт для Remote Play: с ним выполняется вход на консоли",
+  "20": "VI Translator — неофициальный фанатский проект, не связанный с каким-либо производителем консолей или издателем игр и не одобренный ими. Все товарные знаки принадлежат соответствующим владельцам.",
+  "keywords": "переводчик,субтитры,перевод,консоль,гейминг,remote play,ТВ,игры,онлайн"
+ },
+ "ta-IN": {
+  "3": "போன் உங்கள் வீட்டு நெட்வொர்க் வழியாக Remote Play மூலம் உங்கள் கேமிங் கன்சோலுடன் இணைந்து, கேமின் சப்டைட்டில்களையும் இலக்குகளையும் படித்து மொழிபெயர்க்கிறது. மொழிபெயர்ப்புகள் உங்கள் டிவியில் உள்ள VI Translator ஆப்புக்குச் செல்கின்றன, அது அவற்றைக் கேமின் மேல் சரியான இடத்தில் காட்டுகிறது. டிவி கன்சோலின் சொந்தப் படத்தையே முழுத் தரத்தில் தொடர்ந்து காட்டுகிறது, நீங்கள் வழக்கம்போல் உங்கள் கன்ட்ரோலரால் விளையாடுகிறீர்கள்.",
+  "5": "• ஆப்பிலேயே உங்கள் கன்சோலை ஒருமுறை இணைக்கவும்",
+  "13": "• ஒரு கேமிங் கன்சோல், மற்றும் VI Translator டிவி ஆப் உள்ள ஸ்மார்ட் டிவி, அனைத்தும் அதே வீட்டு நெட்வொர்க்கில்",
+  "14": "• சில கன்சோல்களுக்கு, Remote Play-க்கான இரண்டாவது கணக்கு: அது கன்சோலில் உள்நுழைகிறது",
+  "20": "VI Translator என்பது அதிகாரப்பூர்வமற்ற ரசிகர் திட்டம்; எந்த கன்சோல் தயாரிப்பாளருடனோ கேம் வெளியீட்டாளருடனோ தொடர்புடையதோ அவர்களால் அங்கீகரிக்கப்பட்டதோ அல்ல. அனைத்து வர்த்தக முத்திரைகளும் அந்தந்த உரிமையாளர்களுக்குச் சொந்தமானவை.",
+  "keywords": "மொழிபெயர்ப்பு,சப்டைட்டில்,கேம்,கன்சோல்,கேமிங்,டிவி"
+ },
+ "te-IN": {
+  "3": "ఫోన్ మీ ఇంటి నెట్‌వర్క్ ద్వారా Remote Playతో మీ గేమింగ్ కన్సోల్‌కు కనెక్ట్ అవుతుంది, గేమ్ సబ్‌టైటిల్స్‌ను, లక్ష్యాలను చదివి అనువదిస్తుంది. అనువాదాలు మీ టీవీలోని VI Translator యాప్‌కు వెళ్తాయి, అది వాటిని గేమ్‌పై సరిగ్గా ఉండాల్సిన చోట చూపిస్తుంది. టీవీ కన్సోల్ సొంత చిత్రాన్నే పూర్తి నాణ్యతతో చూపిస్తూ ఉంటుంది, మీరు ఎప్పటిలాగే మీ కంట్రోలర్‌తో ఆడతారు.",
+  "5": "• యాప్‌లోనే మీ కన్సోల్‌ను ఒకసారి లింక్ చేయండి",
+  "13": "• గేమింగ్ కన్సోల్, మరియు VI Translator టీవీ యాప్ ఉన్న స్మార్ట్ టీవీ, అన్నీ అదే ఇంటి నెట్‌వర్క్‌లో",
+  "14": "• కొన్ని కన్సోల్‌ల కోసం, Remote Play కోసం రెండో ఖాతా: అది కన్సోల్‌లో సైన్ ఇన్ చేస్తుంది",
+  "20": "VI Translator ఒక అనధికారిక ఫ్యాన్ ప్రాజెక్ట్; దీనికి ఏ కన్సోల్ తయారీదారుతోనూ లేదా గేమ్ పబ్లిషర్‌తోనూ సంబంధం లేదు, వారి ఆమోదం కూడా లేదు. అన్ని ట్రేడ్‌మార్క్‌లు వాటి సంబంధిత యజమానులకు చెందినవి.",
+  "keywords": "అనువాదం,సబ్‌టైటిల్స్,గేమ్,కన్సోల్,గేమింగ్,టీవీ"
+ },
+ "th": {
+  "3": "โทรศัพท์เชื่อมต่อกับเครื่องเกมคอนโซลของคุณผ่านเครือข่ายในบ้านด้วย Remote Play อ่านซับไตเติลและภารกิจของเกม แล้วแปล คำแปลจะส่งไปยังแอป VI Translator บนทีวีของคุณ ซึ่งจะแสดงคำแปลซ้อนบนเกมในตำแหน่งที่ควรอยู่ ทีวียังคงแสดงภาพจากคอนโซลโดยตรงด้วยคุณภาพเต็ม และคุณเล่นด้วยคอนโทรลเลอร์ได้ตามปกติ",
+  "5": "• ลิงก์คอนโซลของคุณเพียงครั้งเดียวในแอป",
+  "13": "• เครื่องเกมคอนโซล และสมาร์ททีวีที่มีแอป VI Translator สำหรับทีวี ทั้งหมดอยู่ในเครือข่ายในบ้านเดียวกัน",
+  "14": "• สำหรับคอนโซลบางรุ่น ต้องมีบัญชีที่สองสำหรับ Remote Play ซึ่งจะใช้ลงชื่อเข้าใช้บนคอนโซล",
+  "20": "VI Translator เป็นโปรเจกต์ของแฟน ๆ ที่ไม่เป็นทางการ ไม่มีส่วนเกี่ยวข้องและไม่ได้รับการรับรองจากผู้ผลิตคอนโซลหรือผู้จัดจำหน่ายเกมรายใด เครื่องหมายการค้าทั้งหมดเป็นของเจ้าของแต่ละราย",
+  "keywords": "แปลภาษา,ซับไตเติ้ล,เกม,คอนโซล,เกมมิ่ง,ทีวี,แปลสด"
+ },
+ "tr": {
+  "3": "Telefon, ev ağın üzerinden Remote Play ile oyun konsoluna bağlanır, oyunun altyazılarını ve görevlerini okuyup çevirir. Çeviriler TV'ndeki VI Translator uygulamasına gider; bu uygulama da onları oyunun üzerinde, olmaları gereken yerde gösterir. TV, konsolun kendi görüntüsünü tam kalitede göstermeye devam eder ve sen her zamanki gibi oyun kumandanla oynarsın.",
+  "5": "• Konsolunu uygulamada bir kez bağla",
+  "13": "• Bir oyun konsolu ve VI Translator TV uygulaması yüklü bir akıllı TV; hepsi aynı ev ağında",
+  "14": "• Bazı konsollar için Remote Play'e özel ikinci bir hesap: konsolda bu hesapla oturum açılır",
+  "20": "VI Translator resmi olmayan bir hayran projesidir; herhangi bir konsol üreticisi veya oyun yayıncısıyla bağlantılı değildir ve hiçbiri tarafından desteklenmemektedir. Tüm ticari markalar ilgili sahiplerine aittir.",
+  "keywords": "çevirmen,altyazı,çeviri,konsol,oyun konsolu,remote play,TV,oyun,canlı"
+ },
+ "uk": {
+  "3": "Телефон підключається до вашої ігрової консолі через домашню мережу за допомогою Remote Play, зчитує субтитри й завдання гри та перекладає їх. Переклади надходять до застосунку VI Translator на телевізорі, який виводить їх поверх гри — саме там, де їм і місце. Телевізор і далі показує власне зображення консолі в повній якості, а ви граєте контролером, як завжди.",
+  "5": "• Підключіть консоль один раз у застосунку",
+  "13": "• Ігрова консоль і смарт-телевізор із застосунком VI Translator для телевізора — усе в тій самій домашній мережі",
+  "14": "• Для деяких консолей — другий обліковий запис для Remote Play: з ним виконується вхід на консолі",
+  "20": "VI Translator — неофіційний фанатський проєкт, не пов’язаний із жодним виробником консолей чи видавцем ігор і не схвалений ними. Усі торговельні марки належать відповідним власникам.",
+  "keywords": "перекладач,субтитри,переклад,консоль,геймінг,remote play,ТБ,ігри,наживо"
+ },
+ "ur-PK": {
+  "3": "فون آپ کے گھریلو نیٹ ورک پر Remote Play کے ذریعے آپ کے گیمنگ کنسول سے جڑتا ہے، گیم کے سب ٹائٹلز اور مقاصد پڑھتا ہے اور ان کا ترجمہ کرتا ہے۔ ترجمے آپ کے ٹی وی پر VI Translator ایپ کو جاتے ہیں، جو انہیں گیم کے اوپر عین ان کی جگہ پر دکھاتی ہے۔ ٹی وی کنسول کی اپنی تصویر پوری کوالٹی میں دکھاتا رہتا ہے، اور آپ معمول کے مطابق اپنے کنٹرولر سے کھیلتے ہیں۔",
+  "5": "• ایپ میں ہی اپنا کنسول ایک بار لنک کریں",
+  "13": "• ایک گیمنگ کنسول، اور VI Translator ٹی وی ایپ والا اسمارٹ ٹی وی، سب اسی گھریلو نیٹ ورک پر",
+  "14": "• کچھ کنسولز کے لیے، Remote Play کے لیے دوسرا اکاؤنٹ: یہ کنسول پر سائن ان کرتا ہے",
+  "20": "VI Translator ایک غیر سرکاری فین پروجیکٹ ہے، جو نہ کسی کنسول بنانے والی کمپنی یا گیم پبلشر سے وابستہ ہے اور نہ ہی ان کی طرف سے اس کی توثیق کی گئی ہے۔ تمام ٹریڈ مارکس اپنے متعلقہ مالکان کی ملکیت ہیں۔",
+  "keywords": "مترجم,ترجمہ,سب ٹائٹل,گیم,کنسول,گیمنگ,ٹی وی,لائیو"
+ },
+ "vi": {
+  "3": "Điện thoại kết nối với máy chơi game của bạn qua mạng gia đình bằng Remote Play, đọc phụ đề và nhiệm vụ của game, rồi dịch. Bản dịch được gửi đến ứng dụng VI Translator trên TV, và ứng dụng này hiển thị chúng trên game, đúng vị trí của chúng. TV vẫn hiển thị hình ảnh gốc của máy chơi game với chất lượng đầy đủ, và bạn chơi bằng tay cầm như bình thường.",
+  "5": "• Liên kết máy chơi game một lần, ngay trong ứng dụng",
+  "13": "• Máy chơi game và smart TV có ứng dụng VI Translator cho TV, tất cả cùng mạng gia đình",
+  "14": "• Với một số máy chơi game, một tài khoản thứ hai cho Remote Play: tài khoản này đăng nhập trên máy chơi game",
+  "20": "VI Translator là dự án không chính thức do người hâm mộ thực hiện, không liên kết với hay được bảo trợ bởi bất kỳ nhà sản xuất máy chơi game hay nhà phát hành game nào. Mọi nhãn hiệu thuộc về các chủ sở hữu tương ứng.",
+  "keywords": "dịch,phụ đề,trình dịch,máy chơi game,chơi game,remote play,TV,trò chơi,trực tiếp"
+ },
+ "zh-Hans": {
+  "3": "手机通过家庭网络以 Remote Play 连接你的游戏主机，读取游戏字幕和任务目标并进行翻译。译文发送到电视上的 VI Translator 应用，由它显示在游戏画面上原本字幕所在的位置。电视依然以原画质显示主机本身的画面，你照常用手柄游玩。",
+  "5": "• 在应用内关联一次主机即可",
+  "13": "• 游戏主机，以及安装了 VI Translator 电视应用的智能电视，且都处于同一家庭网络",
+  "14": "• 部分主机需要第二个 Remote Play 账号：它会在主机上登录",
+  "20": "VI Translator 是非官方粉丝项目，与任何游戏主机厂商或游戏发行商均无关联，也未获其认可。所有商标均归其各自所有者所有。",
+  "keywords": "翻译,字幕,游戏,主机,游戏主机,远程游玩,电视,实时翻译,翻译器"
+ },
+ "zh-Hant": {
+  "3": "手機透過家用網路以 Remote Play 連線到你的遊戲主機，讀取遊戲字幕和任務目標並翻譯。譯文會傳送到電視上的 VI Translator 應用程式，由它顯示在遊戲畫面上原本字幕所在的位置。電視依然以原始畫質顯示主機本身的畫面，你照常用控制器遊玩。",
+  "5": "• 在應用程式內連結一次主機即可",
+  "13": "• 遊戲主機，以及安裝了 VI Translator 電視應用程式的智慧電視，且全部位於同一個家用網路",
+  "14": "• 部分主機需要第二個 Remote Play 帳號：它會在主機上登入",
+  "20": "VI Translator 是非官方粉絲專案，與任何遊戲主機製造商或遊戲發行商均無關聯，也未獲其認可。所有商標均屬其各自所有者。",
+  "keywords": "翻譯,字幕,遊戲,主機,遊戲主機,遙控遊玩,電視,即時翻譯,翻譯器"
+ }
+}

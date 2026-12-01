@@ -5,6 +5,7 @@ line. Writes fastlane/metadata/<App Store locale>/ (fastlane deliver's layout).
 
     python tools/store_texts.py ../../AndroidStudioProjects/vi-translator-android
 """
+import json
 import os
 import sys
 
@@ -80,6 +81,43 @@ LANGS = {
               "翻譯,字幕,遊戲,PS5,Xbox,遙控遊玩,電視,即時翻譯,翻譯器"),
 }
 
+# The TV line without its brands (App Review, guideline 2.3.10: no Android or other platforms in the
+# description): "a smart TV with the VI Translator TV app"
+TV_LINES = {
+ "ar-SA": "• جهاز PS5 أو Xbox، وتلفاز ذكي عليه تطبيق VI Translator للتلفاز، وكلها على الشبكة المنزلية نفسها",
+ "bn-BD": "• একটি PS5 বা Xbox, আর VI Translator টিভি অ্যাপসহ একটি স্মার্ট টিভি, সবই একই হোম নেটওয়ার্কে",
+ "cs": "• Konzoli PS5 nebo Xbox a chytrou televizi s aplikací VI Translator pro TV, vše ve stejné domácí síti",
+ "de-DE": "• Eine PS5 oder Xbox und einen Smart-TV mit der TV-App VI Translator, alle im selben Heimnetz",
+ "el": "• Ένα PS5 ή Xbox και μια έξυπνη τηλεόραση με την εφαρμογή VI Translator για TV, όλα στο ίδιο οικιακό δίκτυο",
+ "en-US": "• A PS5 or Xbox, and a smart TV with the VI Translator TV app, all on the same home network",
+ "es-ES": "• Una PS5 o Xbox y una smart TV con la app VI Translator para TV, todo en la misma red doméstica",
+ "es-MX": "• Una PS5 o Xbox, y una smart TV con la app VI Translator para TV, todo en la misma red de tu casa",
+ "fr-FR": "• Une PS5 ou une Xbox, et une smart TV avec l'appli TV VI Translator, le tout sur le même réseau domestique",
+ "hi": "• एक PS5 या Xbox, और VI Translator टीवी ऐप वाला स्मार्ट टीवी, सभी उसी होम नेटवर्क पर",
+ "id": "• PS5 atau Xbox, dan smart TV dengan aplikasi TV VI Translator, semuanya di jaringan rumah yang sama",
+ "it": "• Una PS5 o Xbox e una smart TV con l'app VI Translator per TV, tutte sulla stessa rete di casa",
+ "ja": "• PS5またはXbox、そしてVI Translatorテレビアプリを入れたスマートテレビ。すべて同じホームネットワーク内",
+ "ko": "• PS5 또는 Xbox, 그리고 VI Translator TV 앱이 설치된 스마트 TV, 모두 같은 홈 네트워크에 연결",
+ "mr-IN": "• PS5 किंवा Xbox, आणि VI Translator टीव्ही ॲप असलेला स्मार्ट टीव्ही, सर्व त्याच घरच्या नेटवर्कवर",
+ "ms": "• PS5 atau Xbox, dan TV pintar dengan apl TV VI Translator, semuanya pada rangkaian rumah yang sama",
+ "nl-NL": "• Een PS5 of Xbox, en een smart-tv met de VI Translator-tv-app, allemaal op hetzelfde thuisnetwerk",
+ "pl": "• PS5 lub Xbox oraz smart TV z aplikacją VI Translator na telewizor – wszystko w tej samej sieci domowej",
+ "pt-BR": "• Um PS5 ou Xbox e uma smart TV com o app VI Translator para TV, todos na mesma rede doméstica",
+ "ro": "• Un PS5 sau un Xbox și un smart TV cu aplicația VI Translator pentru TV, toate în aceeași rețea de acasă",
+ "ru": "• PS5 или Xbox и смарт-телевизор с приложением VI Translator для ТВ, всё в одной домашней сети",
+ "ta-IN": "• PS5 அல்லது Xbox, மற்றும் VI Translator டிவி ஆப் உள்ள ஸ்மார்ட் டிவி, அனைத்தும் அதே வீட்டு நெட்வொர்க்கில்",
+ "te-IN": "• PS5 లేదా Xbox, మరియు VI Translator టీవీ యాప్ ఉన్న స్మార్ట్ టీవీ, అన్నీ అదే ఇంటి నెట్‌వర్క్‌లో",
+ "th": "• PS5 หรือ Xbox และสมาร์ททีวีที่มีแอป VI Translator สำหรับทีวี ทั้งหมดอยู่ในเครือข่ายในบ้านเดียวกัน",
+ "tr": "• Bir PS5 veya Xbox ve VI Translator TV uygulaması yüklü bir akıllı TV; hepsi aynı ev ağında",
+ "uk": "• PS5 або Xbox і смарт-телевізор із застосунком VI Translator для телевізора — усе в тій самій домашній мережі",
+ "ur-PK": "• PS5 یا Xbox، اور VI Translator ٹی وی ایپ والا اسمارٹ ٹی وی، سب اسی گھریلو نیٹ ورک پر",
+ "vi": "• PS5 hoặc Xbox, và smart TV có ứng dụng VI Translator cho TV, tất cả cùng mạng gia đình",
+ "zh-Hans": "• PS5 或 Xbox，以及安装了 VI Translator 电视应用的智能电视，且都处于同一家庭网络",
+ "zh-Hant": "• PS5 或 Xbox，以及安裝了 VI Translator 電視應用程式的智慧電視，且全部位於同一個家用網路"
+}
+
+CONSOLE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "store_console_lines.json"), encoding="utf-8"))
+
 for play, (apple, requirement, keywords) in LANGS.items():
     assert len(keywords) <= 100, (play, len(keywords))
     lines = open(os.path.join(src, play, "full_description.txt"), encoding="utf-8").read().rstrip("\n").split("\n")
@@ -88,6 +126,16 @@ for play, (apple, requirement, keywords) in LANGS.items():
     assert lines[8].startswith("•") and lines[12].startswith("•"), play
     lines[12] = requirement
     del lines[8]
+    # (the TV line, now line 13: its brands out)
+    assert "TV" in lines[12] or "টিভি" in lines[12] or "टीव्ही" in lines[12], (play, lines[12])
+    lines[12] = TV_LINES[apple]
+    # (no console named: "a gaming console", one bullet for linking it, a disclaimer naming no company —
+    # tools/store_console_lines.json, by line number; the Xbox bullet, line 6, goes)
+    for n, line in CONSOLE[apple].items():
+        if n.isdigit():
+            lines[int(n) - 1] = line
+    del lines[5]
+    keywords = CONSOLE[apple]["keywords"]
     text = "\n".join(lines) + "\n"
     assert len(text) <= 4000
     d = os.path.join(out, apple)

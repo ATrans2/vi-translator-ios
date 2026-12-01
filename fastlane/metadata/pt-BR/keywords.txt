@@ -1,1 +1,1 @@
-tradutor,legendas,traduzir,PS5,Xbox,remote play,TV,jogos,ao vivo
+tradutor,legendas,traduzir,console,videogame,remote play,TV,jogos,ao vivo
