@@ -276,7 +276,10 @@ struct Stage: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            PreviewRepresentable(image: feed.image, lines: m.lines, drawText: overlayUrl == nil && m.cfg.bool("device_overlays", true), showAreas: false, rev: m.rev)
+            // (the console's video, every frame, under the areas and the core's TV page)
+            if feed.video { VideoSurface().aspectRatio(16 / 9, contentMode: .fit) }
+            PreviewRepresentable(image: feed.image, lines: m.lines, drawText: overlayUrl == nil && m.cfg.bool("device_overlays", true), showAreas: false,
+                                 rev: m.rev, overVideo: feed.video)
                 .aspectRatio(16 / 9, contentMode: .fit)
             if let u = overlayUrl {
                 TvPageView(url: u).allowsHitTesting(false)
@@ -331,7 +334,7 @@ struct Stage: View {
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(k.stage)
-        } else if feed.image == nil {
+        } else if feed.image == nil && !feed.video {
             VStack(spacing: 4) {
                 Text(L("No picture yet")).font(k.font(k.base + 1, .bold)).foregroundColor(.white)
                 Text(m.state == .failed && m.failHelp != nil ? m.failHelp!
@@ -376,7 +379,8 @@ struct FullPicture: View {
             ZStack {
                 // (the translations drawn by the core's TV page, as on the small picture and the TVs:
                 // each goes when the game's English goes)
-                PreviewRepresentable(image: feed.image, lines: m.lines, drawText: false, showAreas: false, rev: m.rev)
+                if feed.video { VideoSurface() }
+                PreviewRepresentable(image: feed.image, lines: m.lines, drawText: false, showAreas: false, rev: m.rev, overVideo: feed.video)
                 if let u = overlayUrl { TvPageView(url: u).allowsHitTesting(false) }
             }
             .aspectRatio(16 / 9, contentMode: .fit)

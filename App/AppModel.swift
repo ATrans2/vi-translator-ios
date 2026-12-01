@@ -12,6 +12,8 @@ enum LiveState: Equatable {
 /** The live picture and its numbers, apart from the rest (it changes a few times a second). */
 final class PictureFeed: ObservableObject {
     @Published var image: UIImage?
+    /** the console's video is on screen (VideoOut, every decoded frame), under the preview */
+    @Published var video = false
     @Published var stats = ""
     /** the game's sound on the phone (screen-off option), for the Play tab */
     @Published var sound = ""
@@ -117,8 +119,8 @@ final class AppModel: ObservableObject {
         cfg.changed = { [weak self] in self?.rev += 1 }
         cfg.saved = { [weak self] ok in self?.showSaved(ok) }
         let feed = picture
-        // (the PS5's picture: VideoOut, up to 15 a second, while the preview is on)
-        VideoOut.shared.onImage = { img in if Prefs.preview || img == nil { feed.image = img } }
+        // (the PS5's, the Xbox stream's and the capture card's video: VideoOut, every frame, while the preview is on)
+        VideoOut.shared.onLive = { on in feed.video = on }
         c?.linesChanged = { [weak self] in
             DispatchQueue.main.async { self?.refreshLines() }
         }
@@ -682,7 +684,7 @@ final class AppModel: ObservableObject {
     /** The preview gets frames while it is switched on. */
     func wirePreview() {
         guard let r = reader else { return }
-        // (the PS5's and the capture card's pictures go to the preview straight from their frames: VideoOut)
+        // (the PS5's, the Xbox stream's and the capture card's video goes to the screen straight from their frames: VideoOut)
         if Prefs.preview && source != .ps5 && source != .xboxStream && source != .capture {
             let feed = picture
             r.preview = { img in DispatchQueue.main.async { feed.image = img } }
@@ -693,6 +695,7 @@ final class AppModel: ObservableObject {
 
     func setPreview(_ on: Bool) {
         Prefs.preview = on
+        if !on { VideoOut.shared.stop() }
         wirePreview()
         rev += 1
     }

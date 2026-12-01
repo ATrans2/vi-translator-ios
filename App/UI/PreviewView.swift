@@ -18,6 +18,15 @@ final class PreviewView: UIView {
     var sample: String? { didSet { setNeedsDisplay() } }
     var selected: String? { didSet { setNeedsDisplay() } }
     var rtl = true
+    /** the console's video is under this (VideoSurface): no picture or background of its own */
+    var overVideo = false {
+        didSet {
+            guard overVideo != oldValue else { return }
+            isOpaque = !overVideo
+            backgroundColor = overVideo ? .clear : .black
+            setNeedsDisplay()
+        }
+    }
     /** draw the translations (off when the core's TV page draws them over this) */
     var drawText = true
     /** the read areas and their translation regions (the Read areas tab); not in Play */
@@ -41,9 +50,11 @@ final class PreviewView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let c = UIGraphicsGetCurrentContext() else { return }
-        UIColor(red: 7 / 255, green: 5 / 255, blue: 11 / 255, alpha: 1).setFill()
-        c.fill(bounds)
-        picture?.draw(in: bounds)
+        if !overVideo {
+            UIColor(red: 7 / 255, green: 5 / 255, blue: 11 / 255, alpha: 1).setFill()
+            c.fill(bounds)
+            picture?.draw(in: bounds)
+        }
         guard let cfg else { return }
         let style = cfg.style()
         for a in cfg.areaList() {
@@ -309,6 +320,8 @@ struct PreviewRepresentable: UIViewRepresentable {
     var editable = false
     /** (the settings' revision: drawn again when they change) */
     var rev = 0
+    /** the console's video is under it (VideoSurface) */
+    var overVideo = false
     var moved: ((NSMutableDictionary) -> Void)?
     var tapped: ((String) -> Void)?
 
@@ -320,7 +333,8 @@ struct PreviewRepresentable: UIViewRepresentable {
 
     func updateUIView(_ v: PreviewView, context: Context) {
         v.cfg = m.cfg
-        v.picture = image
+        v.overVideo = overVideo
+        v.picture = overVideo ? nil : image
         var shown: [String: String] = [:]
         for l in lines where !l.text.isEmpty { shown[l.area] = l.text }
         v.shown = shown
