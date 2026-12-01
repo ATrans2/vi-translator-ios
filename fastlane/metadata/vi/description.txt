@@ -10,7 +10,7 @@ VI Translator hiển thị phụ đề game đã được dịch sang ngôn ng�
 
 Bạn cần có:
 • iPhone hoặc iPad (iOS 16 trở lên)
-• PS5 hoặc Xbox, và TV có ứng dụng VI Translator cho TV (Android TV và Google TV, LG hoặc Samsung), tất cả cùng mạng gia đình
+• PS5 hoặc Xbox, và smart TV có ứng dụng VI Translator cho TV, tất cả cùng mạng gia đình
 • Với PS5, một tài khoản PSN thứ hai: Remote Play dùng tài khoản này để đăng nhập trên máy chơi game
 
 Bản dịch: các dòng đã có trong bộ nhớ dịch được dịch miễn phí; với các dòng khác, hãy dùng khóa của riêng bạn cho DeepL, Google, Microsoft Azure, LibreTranslate, Claude hoặc ChatGPT. Điện thoại đọc phụ đề viết bằng chữ Latinh, như tiếng Anh. Hướng dẫn cài đặt từng bước: vitranslator.app

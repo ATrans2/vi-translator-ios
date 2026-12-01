@@ -10,7 +10,7 @@ Telefonul se conectează la PS5-ul sau Xbox-ul tău prin rețeaua de acasă cu R
 
 De ce ai nevoie:
 • Un iPhone sau iPad (iOS 16 sau mai nou)
-• Un PS5 sau un Xbox și un televizor cu aplicația VI Translator pentru TV (Android TV și Google TV, LG sau Samsung), toate în aceeași rețea de acasă
+• Un PS5 sau un Xbox și un smart TV cu aplicația VI Translator pentru TV, toate în aceeași rețea de acasă
 • Pentru PS5, un al doilea cont PSN: Remote Play îl conectează pe consolă
 
 Traduceri: replicile cunoscute de memoria de traducere sunt gratuite; pentru celelalte, folosește propria ta cheie pentru DeepL, Google, Microsoft Azure, LibreTranslate, Claude sau ChatGPT. Telefonul citește subtitrări scrise cu alfabetul latin, cum ar fi engleza. Ghid de configurare pas cu pas: vitranslator.app

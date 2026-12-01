@@ -10,7 +10,7 @@ VI Translatorは、ゲームの字幕をあなたの言語に翻訳し、テレ�
 
 必要なもの：
 • iPhone または iPad（iOS 16 以降）
-• PS5またはXbox、そしてVI Translatorテレビアプリを入れたテレビ（Android TVとGoogle TV、LGまたはSamsung）。すべて同じホームネットワーク内
+• PS5またはXbox、そしてVI Translatorテレビアプリを入れたスマートテレビ。すべて同じホームネットワーク内
 • PS5の場合は2つ目のPSNアカウント：Remote Playがゲーム機でこのアカウントにサインインします
 
 翻訳：翻訳メモリにあるセリフは無料。それ以外は、DeepL、Google、Microsoft Azure、LibreTranslate、Claude、ChatGPTのご自身のキーを使います。スマートフォンが読み取れるのは、英語などラテン文字で書かれた字幕です。詳しいセットアップ手順：vitranslator.app

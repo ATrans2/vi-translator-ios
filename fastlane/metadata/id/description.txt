@@ -10,7 +10,7 @@ Ponsel terhubung ke PS5 atau Xbox kamu lewat jaringan rumah dengan Remote Play, 
 
 Yang kamu butuhkan:
 • iPhone atau iPad (iOS 16 atau lebih baru)
-• PS5 atau Xbox, dan TV dengan aplikasi TV VI Translator (Android TV dan Google TV, LG atau Samsung), semuanya di jaringan rumah yang sama
+• PS5 atau Xbox, dan smart TV dengan aplikasi TV VI Translator, semuanya di jaringan rumah yang sama
 • Untuk PS5, akun PSN kedua: Remote Play memasukkannya di konsol
 
 Terjemahan: baris yang sudah dikenal memori terjemahan gratis; untuk yang lain, gunakan kunci kamu sendiri untuk DeepL, Google, Microsoft Azure, LibreTranslate, Claude, atau ChatGPT. Ponsel membaca subtitle yang ditulis dalam abjad Latin, seperti bahasa Inggris. Panduan penyiapan langkah demi langkah: vitranslator.app

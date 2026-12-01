@@ -10,7 +10,7 @@ Das Handy verbindet sich per Remote Play über dein Heimnetz mit deiner PS5 oder
 
 Das brauchst du:
 • Ein iPhone oder iPad (iOS 16 oder neuer)
-• Eine PS5 oder Xbox und einen Fernseher mit der TV-App VI Translator (Android TV und Google TV, LG oder Samsung), alle im selben Heimnetz
+• Eine PS5 oder Xbox und einen Smart-TV mit der TV-App VI Translator, alle im selben Heimnetz
 • Für die PS5 ein zweites PSN-Konto: Remote Play meldet es auf der Konsole an
 
 Übersetzungen: Zeilen, die der Übersetzungsspeicher kennt, sind kostenlos; für alle anderen nutzt du deinen eigenen Schlüssel für DeepL, Google, Microsoft Azure, LibreTranslate, Claude oder ChatGPT. Das Handy liest Untertitel in lateinischer Schrift, etwa Englisch. Schritt-für-Schritt-Anleitung: vitranslator.app
