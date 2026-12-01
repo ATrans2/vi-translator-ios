@@ -194,19 +194,31 @@ struct XboxLinkView: View {
             do {
                 let dc = try await XboxAuth.requestCode()
                 code = dc
-                let ok = await XboxAuth.waitForSignIn(dc)
+                let r = await XboxAuth.waitForSignIn(dc)
                 guard !Task.isCancelled, code == dc else { return }
                 code = nil
-                if ok {
+                switch r {
+                case .done:
                     signed = true
                     m.rev += 1
                     listConsoles()
-                } else {
-                    codeError = L("The code expired or the sign-in was declined. Get a new code.")
+                case let .failed(reason):
+                    codeError = signInError(reason)
+                case .cancelled:
+                    break
                 }
             } catch {
                 if !Task.isCancelled { codeError = L("Couldn't reach Microsoft: {error}", ("error", XboxAuth.say(error))) }
             }
+        }
+    }
+
+    /** What Microsoft's reason for ending the code's wait means (RFC 8628's names; others shown as they are). */
+    private func signInError(_ reason: String) -> String {
+        switch reason {
+        case "expired_token": return L("The code expired. Get a new code.")
+        case "access_denied", "authorization_declined": return L("The sign-in was declined. Get a new code.")
+        default: return L("Microsoft refused the sign-in: {reason}. Get a new code.", ("reason", reason))
         }
     }
 
