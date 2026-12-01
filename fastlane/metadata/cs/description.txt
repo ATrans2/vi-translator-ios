@@ -10,7 +10,7 @@ Telefon se přes domácí síť připojí k tvé konzoli PS5 nebo Xbox pomocí R
 
 Co potřebuješ:
 • iPhone nebo iPad (iOS 16 nebo novější)
-• Konzoli PS5 nebo Xbox a televizi s aplikací VI Translator pro TV (Android TV a Google TV, LG nebo Samsung), vše ve stejné domácí síti
+• Konzoli PS5 nebo Xbox a chytrou televizi s aplikací VI Translator pro TV, vše ve stejné domácí síti
 • Pro PS5 druhý účet PSN: Remote Play ho přihlásí na konzoli
 
 Překlady: řádky, které zná překladová paměť, jsou zdarma; pro ostatní použij vlastní klíč pro DeepL, Google, Microsoft Azure, LibreTranslate, Claude nebo ChatGPT. Telefon čte titulky psané latinkou, například anglické. Návod krok za krokem: vitranslator.app

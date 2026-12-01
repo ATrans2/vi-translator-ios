@@ -10,7 +10,7 @@ De telefoon maakt via je thuisnetwerk verbinding met je PS5 of Xbox met Remote P
 
 Wat je nodig hebt:
 • Een iPhone of iPad (iOS 16 of nieuwer)
-• Een PS5 of Xbox, en een tv met de VI Translator-tv-app (Android TV en Google TV, LG of Samsung), allemaal op hetzelfde thuisnetwerk
+• Een PS5 of Xbox, en een smart-tv met de VI Translator-tv-app, allemaal op hetzelfde thuisnetwerk
 • Voor de PS5 een tweede PSN-account: Remote Play logt dat in op de console
 
 Vertalingen: regels die het vertaalgeheugen kent zijn gratis; gebruik voor de rest je eigen sleutel voor DeepL, Google, Microsoft Azure, LibreTranslate, Claude of ChatGPT. De telefoon leest ondertitels in het Latijnse alfabet, zoals Engels. Stapsgewijze installatie: vitranslator.app

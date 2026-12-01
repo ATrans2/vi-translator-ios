@@ -10,7 +10,7 @@ VI Translator गेम के सबटाइटल आपकी भाषा �
 
 आपको क्या चाहिए:
 • एक iPhone या iPad (iOS 16 या नया)
-• एक PS5 या Xbox, और VI Translator टीवी ऐप वाला टीवी (Android TV और Google TV, LG या Samsung), सभी उसी होम नेटवर्क पर
+• एक PS5 या Xbox, और VI Translator टीवी ऐप वाला स्मार्ट टीवी, सभी उसी होम नेटवर्क पर
 • PS5 के लिए, एक दूसरा PSN अकाउंट: Remote Play कंसोल पर उसी से साइन इन करता है
 
 अनुवाद: जिन लाइनों को अनुवाद मेमोरी पहले से जानती है, वे मुफ़्त हैं; बाकी के लिए DeepL, Google, Microsoft Azure, LibreTranslate, Claude या ChatGPT की अपनी API की इस्तेमाल करें। फ़ोन लैटिन लिपि में लिखे सबटाइटल पढ़ता है, जैसे अंग्रेज़ी। स्टेप-बाय-स्टेप सेटअप: vitranslator.app

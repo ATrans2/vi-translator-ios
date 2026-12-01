@@ -10,7 +10,7 @@ VI Translator 會將遊戲字幕即時翻譯成你的語言，直接顯示在電
 
 你需要：
 • iPhone 或 iPad（iOS 16 或以上版本）
-• PS5 或 Xbox，以及安裝了 VI Translator 電視應用程式的電視（Android TV 和 Google TV、LG 或 Samsung），且全部位於同一個家用網路
+• PS5 或 Xbox，以及安裝了 VI Translator 電視應用程式的智慧電視，且全部位於同一個家用網路
 • 使用 PS5 時，需要第二個 PSN 帳號：Remote Play 會用它在主機上登入
 
 翻譯：翻譯記憶中已有的台詞免費；其他台詞請使用你自己的 DeepL、Google、Microsoft Azure、LibreTranslate、Claude 或 ChatGPT 金鑰。手機可讀取以拉丁字母書寫的字幕，例如英文。詳細設定步驟：vitranslator.app

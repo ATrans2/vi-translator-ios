@@ -10,7 +10,7 @@ VI Translator는 게임 자막을 사용자의 언어로 번역해 TV에 나오�
 
 준비물:
 • iPhone 또는 iPad(iOS 16 이상)
-• PS5 또는 Xbox, 그리고 VI Translator TV 앱이 설치된 TV (Android TV 및 Google TV, LG 또는 Samsung), 모두 같은 홈 네트워크에 연결
+• PS5 또는 Xbox, 그리고 VI Translator TV 앱이 설치된 스마트 TV, 모두 같은 홈 네트워크에 연결
 • PS5의 경우 두 번째 PSN 계정: Remote Play가 이 계정으로 콘솔에 로그인합니다
 
 번역: 번역 메모리에 있는 문장은 무료이며, 나머지는 DeepL, Google, Microsoft Azure, LibreTranslate, Claude 또는 ChatGPT의 본인 키를 사용합니다. 휴대폰은 영어처럼 라틴 문자로 된 자막을 읽습니다. 단계별 설정 방법: vitranslator.app

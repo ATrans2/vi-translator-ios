@@ -10,7 +10,7 @@ VI Translator گیم کے سب ٹائٹلز کو آپ کی زبان میں تر�
 
 آپ کو کیا چاہیے:
 • iPhone یا iPad (iOS 16 یا اس سے نیا)
-• PS5 یا Xbox، اور VI Translator ٹی وی ایپ والا ٹی وی (Android TV اور Google TV، LG یا Samsung)، سب اسی گھریلو نیٹ ورک پر
+• PS5 یا Xbox، اور VI Translator ٹی وی ایپ والا اسمارٹ ٹی وی، سب اسی گھریلو نیٹ ورک پر
 • PS5 کے لیے، دوسرا PSN اکاؤنٹ: Remote Play کنسول پر اس سے سائن ان کرتا ہے
 
 ترجمے: جو لائنیں ترجمہ میموری میں موجود ہیں وہ مفت ہیں؛ باقی کے لیے DeepL، Google، Microsoft Azure، LibreTranslate، Claude یا ChatGPT کی اپنی کلید استعمال کریں۔ فون لاطینی حروف میں لکھے سب ٹائٹلز پڑھتا ہے، جیسے انگریزی۔ مرحلہ وار سیٹ اپ: vitranslator.app
