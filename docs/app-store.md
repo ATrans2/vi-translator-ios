@@ -53,6 +53,8 @@ These steps need your Apple account; you do them yourself.
 
 ## 5. The App Store page and the review
 
+**Only the texts changed** (Actions › *App Store texts* › Run workflow): the texts alone, in a minute or two, no build and no screenshots.
+
 **By the workflow** (Actions › *App Store page* › Run workflow, version `1.0.0`): the name,
 description, keywords, support / marketing / privacy URLs in 30 languages (`fastlane/metadata`,
 made by `tools/store_texts.py` from the Play listing), the categories (Utilities, Entertainment),

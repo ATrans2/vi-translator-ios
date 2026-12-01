@@ -1,0 +1,49 @@
+# By hand (Actions › App Store texts › Run workflow): only the App Store page's texts (30 languages,
+# fastlane/metadata) uploaded to App Store Connect for the version being prepared, in a minute or two.
+# No build and no screenshots (the App Store page workflow makes and uploads those, in about 40 minutes:
+# run it when the app's screens change). Nothing is submitted for review.
+# Uses the same secrets as the TestFlight workflow (docs/app-store.md).
+name: App Store texts
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The App Store version the texts are for"
+        default: "1.0.0"
+
+permissions:
+  contents: read
+
+jobs:
+  texts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: fastlane
+        run: gem install fastlane --no-document
+
+      - name: Upload the texts to App Store Connect
+        run: |
+          python3 - <<'PY'
+          import base64, json, os
+          key = base64.b64decode(os.environ["ASC_KEY_P8_B64"]).decode()
+          json.dump({"key_id": os.environ["ASC_KEY_ID"], "issuer_id": os.environ["ASC_ISSUER_ID"], "key": key, "in_house": False},
+                    open(os.path.join(os.environ["RUNNER_TEMP"], "asc.json"), "w"))
+          PY
+          fastlane deliver --api_key_path "$RUNNER_TEMP/asc.json" --platform ios \
+            --app_identifier app.vitranslator.phone --app_version "${{ inputs.version }}" \
+            --metadata_path fastlane/metadata --skip_screenshots true \
+            --skip_binary_upload true --submit_for_review false --automatic_release false \
+            --run_precheck_before_submit false --force true
+          rm -f "$RUNNER_TEMP/asc.json"
