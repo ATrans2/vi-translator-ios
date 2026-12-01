@@ -1003,6 +1003,13 @@ public protocol EngineProtocol: AnyObject, Sendable {
     func processFrame(rgba: Data, width: UInt32, height: UInt32) throws  -> UInt64
     
     /**
+     * The same as `process_frame`, the picture read from the app's own memory (`address`, `len` bytes): handed over
+     * as a ByteArray, the bridge copied a 1080p frame's 8 MB a byte at a time, about 50 ms on a phone; read from where
+     * it is, one copy of a few ms. The app keeps that memory as it is until this returns.
+     */
+    func processFrameAt(address: UInt64, len: UInt64, width: UInt32, height: UInt32) throws  -> UInt64
+    
+    /**
      * The areas of the frame the engine reads (the profile in use), as fractions of the frame.
      */
     func readAreas()  -> [ReadArea]
@@ -1400,6 +1407,24 @@ open func processFrame(rgba: Data, width: UInt32, height: UInt32)throws  -> UInt
     uniffi_vi_translator_ffi_fn_method_engine_process_frame(
             self.uniffiCloneHandle(),
         FfiConverterData.lower(rgba),
+        FfiConverterUInt32.lower(width),
+        FfiConverterUInt32.lower(height),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The same as `process_frame`, the picture read from the app's own memory (`address`, `len` bytes): handed over
+     * as a ByteArray, the bridge copied a 1080p frame's 8 MB a byte at a time, about 50 ms on a phone; read from where
+     * it is, one copy of a few ms. The app keeps that memory as it is until this returns.
+     */
+open func processFrameAt(address: UInt64, len: UInt64, width: UInt32, height: UInt32)throws  -> UInt64  {
+    return try  FfiConverterUInt64.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_vi_translator_ffi_fn_method_engine_process_frame_at(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(address),
+        FfiConverterUInt64.lower(len),
         FfiConverterUInt32.lower(width),
         FfiConverterUInt32.lower(height),uniffiCallStatus
     )
@@ -6586,6 +6611,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_method_engine_process_frame() != 35236) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vi_translator_ffi_checksum_method_engine_process_frame_at() != 12415) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vi_translator_ffi_checksum_method_engine_read_areas() != 51388) {

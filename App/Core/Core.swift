@@ -54,7 +54,14 @@ final class CoreHost: @unchecked Sendable {
 
     /** One whole frame (RGBA, top row first): the core crops its areas, has Vision read them, translates. The ms to wait. */
     func processFrame(_ rgba: Data, width: Int, height: Int) throws -> UInt64 {
-        try engine.processFrame(rgba: rgba, width: UInt32(width), height: UInt32(height))
+        // (handed over as Data, the bridge copied the frame's 8 MB into a buffer of its own first: the core reads it
+        // where it is now, in one copy — as on Android, where that took ~50 ms of every reading)
+        try rgba.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> UInt64 in
+            guard let base = raw.baseAddress else {
+                return try engine.processFrame(rgba: rgba, width: UInt32(width), height: UInt32(height))
+            }
+            return try engine.processFrameAt(address: UInt64(UInt(bitPattern: base)), len: UInt64(raw.count), width: UInt32(width), height: UInt32(height))
+        }
     }
 
     func noPicture() {
