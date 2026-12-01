@@ -1,1 +1,1 @@
-translator,subtitles,translate,PS5,Xbox,remote play,TV,Arabic,live,captions,game,overlay
+translator,subtitles,translate,console,gaming,remote play,TV,Arabic,live,captions,game,overlay

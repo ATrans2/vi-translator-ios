@@ -1,1 +1,1 @@
-překladač,titulky,překlad,PS5,Xbox,remote play,TV,hry,živě
+překladač,titulky,překlad,konzole,hraní,remote play,TV,hry,živě
