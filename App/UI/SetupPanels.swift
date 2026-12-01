@@ -542,8 +542,14 @@ struct TranslatorPanel: View {
         if let e = engines.first(where: { Cfg.s($0, "id") == engine }) {
             Muted(L(Cfg.s(e, "about")), small: true).padding(.top, 12).padding(.horizontal, 4)
         }
-        Muted(L("The phone app has no free offline model: lines the translation memory knows (reviewed translations from vitranslator.app) are free; for the others choose DeepL, Azure, Google, LibreTranslate, Claude or ChatGPT."), small: true)
-            .padding(.top, 8).padding(.horizontal, 4)
+        // the free local translator: its language on this phone, or a button to download it
+        if engine == "local" {
+            let code = cfg.str("target_lang", "ar")
+            let lang = (m.core?.languages ?? []).first { $0.code == code }
+            LocalTranslatorStatus(code: code, name: lang.map { $0.native.isEmpty ? $0.name : $0.native } ?? code)
+                .id(code)
+                .padding(.top, 12)
+        }
         // the service's key (and server or region): the core's settings schema
         let keys = Set(Schema.items("engine_fields").filter { ["password", "text"].contains(Cfg.s($0, "kind")) }.map { Cfg.s($0, "key") })
         let shown = Schema.items("engine_fields").contains { keys.contains(Cfg.s($0, "key")) && Schema.holds($0["when"] as? NSArray, { k in cfg.value(k) ?? Schema.item("engine_fields", k)?["default"] }) }
