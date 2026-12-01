@@ -139,9 +139,12 @@ struct PlayPanel: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("start")
             .padding(.top, 14)
-            Text(startNote).font(k.font(k.base - 2)).foregroundColor(k.muted).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
+            // (with a TV shown on, its own note below says it: the same note twice otherwise)
+            if !tvNoteSays {
+                Text(startNote).font(k.font(k.base - 2)).foregroundColor(k.muted).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
             if m.tvLost {
                 Callout(L("The TV stopped getting translations while VI Translator was in the background.") + " "
                     + L("Keep VI Translator open on this phone while playing: the TV gets the translations from it, and iOS pauses apps in the background."), k.warn)
@@ -185,6 +188,11 @@ struct PlayPanel: View {
         .onTapGesture { changed(!on) }
     }
 
+    /** the TV's note ("Keep VI Translator open on this phone while playing …") is up and says what startNote would */
+    private var tvNoteSays: Bool {
+        (m.tvLost || m.tvCount > 0) && (Prefs.console == "ps5" || (Prefs.console == "xbox" && !Prefs.xboxWebPlayer))
+    }
+
     private var startNote: String {
         switch Prefs.console {
         case "xbox":
@@ -217,7 +225,7 @@ struct PlayPanel: View {
         let langCode = m.cfg.str("target_lang", "ar")
         let lang = m.core?.language(langCode)
         let engine = Schema.engineName(m.cfg.str("engine", "local"))
-        let names = m.cfg.areaList().filter { Cfg.b($0, "enabled", true) }.map { Cfg.s($0, "name") }.joined(separator: ", ")
+        let names = m.cfg.editableAreas().filter { Cfg.b($0, "enabled", true) }.map { Cfg.s($0, "name") }.joined(separator: ", ")
         return VStack(spacing: 0) {
             glanceLine(Icon.source, L("Picture source"), source + (sourceNote.isEmpty ? "" : " · " + sourceNote)) { m.go("source") }
             glanceLine(Icon.translator, L("Language"), (lang.map { $0.native.isEmpty ? $0.name : $0.native } ?? langCode) + " · " + engine) { m.go("translator") }

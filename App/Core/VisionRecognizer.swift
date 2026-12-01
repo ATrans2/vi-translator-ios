@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreML
 import Foundation
 import Vision
 
@@ -22,7 +23,7 @@ final class VisionRecognizer: TextRecognizer, @unchecked Sendable {
         request.recognitionLanguages = ["en-US"]
         // (the game's words are read as they are: names, slang and numbers aren't "corrected")
         request.usesLanguageCorrection = false
-        if Self.cpuOnly { request.usesCPUOnly = true }
+        if Self.cpuOnly { Self.onCpu(request) }
         if #available(iOS 16.0, *) {
             request.revision = VNRecognizeTextRequestRevision3
             request.automaticallyDetectsLanguage = false
@@ -35,6 +36,24 @@ final class VisionRecognizer: TextRecognizer, @unchecked Sendable {
             return []
         }
         return Self.words(of: request.results ?? [], width: w, height: h)
+    }
+
+    /**
+     * The request on the CPU only. From iOS 17 each of its stages is given the CPU (usesCPUOnly is deprecated
+     * there and may be left out); GPU work started in the background never finishes, and the reading would wait on it.
+     */
+    static func onCpu(_ request: VNRequest) {
+        if #available(iOS 17.0, *) {
+            if let stages = try? request.supportedComputeStageDevices {
+                for (stage, devices) in stages {
+                    if let cpu = devices.first(where: { if case .cpu = $0 { return true } else { return false } }) {
+                        request.setComputeDevice(cpu, for: stage)
+                    }
+                }
+                return
+            }
+        }
+        request.usesCPUOnly = true
     }
 
     // (0: the core's default, 2600 px)

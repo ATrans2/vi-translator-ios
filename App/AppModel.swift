@@ -436,6 +436,17 @@ final class AppModel: ObservableObject {
                     // (ended while away: started again on return)
                     self.resumeOnActive = true
                     self.end(.ended, L("iOS paused the app in the background"))
+                } else if self.justBack {
+                    // (just back: the stream iOS cut while away ends now; connected again, the PS5 may still
+                    // hold that session for a moment)
+                    NSLog("the PS5's stream ended just after coming back (%@): connecting again", d ?? "")
+                    self.retriesLeft = 4
+                    self.backAt = nil
+                    self.end(.connecting, nil)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                        guard let self, self.state == .connecting, self.source == nil else { return }
+                        self.begin(.ps5)
+                    }
                 } else if self.retriesLeft > 0 {
                     // (just back: the PS5 may still hold the last session; again in a moment)
                     self.retriesLeft -= 1
@@ -502,6 +513,10 @@ final class AppModel: ObservableObject {
                     // (ended while away: started again on return)
                     self.resumeOnActive = true
                     self.end(.ended, L("iOS paused the app in the background"))
+                } else if self.justBack {
+                    NSLog("the Xbox's stream ended just after coming back (%@): connecting again", d ?? "")
+                    self.backAt = nil
+                    self.reconnectSoon(.xboxStream)
                 } else if self.reconnect.shouldRetry(dropped: st.lostConnection, wasStreaming: self.state == .reading, at: ProcessInfo.processInfo.systemUptime) {
                     NSLog("the Xbox's stream dropped (%@): connecting again (%ld)", d ?? "", self.reconnect.used)
                     self.reconnectSoon(.xboxStream)
@@ -726,6 +741,15 @@ final class AppModel: ObservableObject {
      */
     func scene(_ phase: ScenePhase) {
         switch phase {
+        case .inactive:
+            // (leaving the screen, with "Keep translating with the screen off": the reading and the decoding go to the
+            // CPU now, while the GPU may still finish what it has; GPU work caught by the background never finishes,
+            // and the reading waiting on it froze the TV's translation on the last picture)
+            if state.running, Prefs.screenOff, let src = source, src == .ps5 || src == .xboxStream, let st = live, !awayPlaying {
+                VisionRecognizer.cpuOnly = true
+                st.background(true)
+                cpuEarly = true
+            }
         case .background:
             cfg.flush()
             if leftAt == nil { leftAt = Date() }
@@ -760,6 +784,12 @@ final class AppModel: ObservableObject {
                 Task { @MainActor in self?.awayTooLong() }
             }
         case .active:
+            // (only the control centre or a notification: back on the GPU)
+            if cpuEarly && !awayPlaying {
+                VisionRecognizer.cpuOnly = false
+                live?.background(false)
+            }
+            cpuEarly = false
             if let t = leftAt {
                 // (what happened while away, before it is reset below: translating paused by iOS, or
                 // running without the sound that keeps the app going, for longer than iOS allows)
@@ -781,6 +811,7 @@ final class AppModel: ObservableObject {
                 reader?.paused = false
                 // (the decoder may have been dropped by iOS while away: the next key frame makes it again)
                 live?.refresh()
+                watchReturn()
             }
             if resumeOnActive {
                 resumeOnActive = false
@@ -791,6 +822,9 @@ final class AppModel: ObservableObject {
             break
         }
     }
+
+    /** on the CPU since the app started leaving the screen (see scene(.inactive)) */
+    private var cpuEarly = false
 
     /** how long the stream is kept while the app is away (iOS allows about 30 s) */
     static let awayGrace: TimeInterval = 25
@@ -805,6 +839,34 @@ final class AppModel: ObservableObject {
     private var retriesLeft = 0
     /** connecting again when the console's stream drops by itself */
     private var reconnect = Reconnect()
+
+    /** when the app came back to the screen with the stream kept while away (nil: not just now) */
+    private var backAt: TimeInterval?
+    /** back on the screen in the last 15 seconds: a stream that ends now was cut by iOS while away */
+    private var justBack: Bool {
+        backAt.map { ProcessInfo.processInfo.systemUptime - $0 < 15 } ?? false
+    }
+
+    /**
+     * Back on the screen with the console's stream kept while away: iOS may have cut its connection
+     * without it ending (no pictures come, the preview and the TV stay still). No new picture within
+     * 5 seconds: it is connected again.
+     */
+    private func watchReturn() {
+        guard let src = source, src == .ps5 || src == .xboxStream else { return }
+        backAt = ProcessInfo.processInfo.systemUptime
+        let frames = { [weak self] in self?.stream?.frames ?? self?.xstream?.frames ?? 0 }
+        let before = frames()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            guard let self, self.source == src, self.state.running, !self.away else { return }
+            if frames() == before {
+                NSLog("no picture since coming back: connecting again")
+                self.backAt = nil
+                self.retriesLeft = src == .ps5 ? 4 : 0
+                self.reconnectSoon(src)
+            }
+        }
+    }
 
     private func awayTooLong() {
         awayTimer?.invalidate()
