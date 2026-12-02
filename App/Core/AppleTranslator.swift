@@ -30,7 +30,8 @@ final class AppleTranslator: DeviceTranslator, @unchecked Sendable {
 
     func translate(text: String, lang: String) -> DeviceTranslation {
         #if canImport(Translation) && compiler(>=6.2)
-        if #available(iOS 26.0, *) { return AppleMT.translate(text, lang) }
+        // (on the core's translating thread, which has no autorelease pool: what a translation leaves is freed here)
+        if #available(iOS 26.0, *) { return autoreleasepool { AppleMT.translate(text, lang) } }
         #endif
         return DeviceTranslation(text: "", error: L("The free local translator needs iOS 26 or newer: choose another translation service."))
     }

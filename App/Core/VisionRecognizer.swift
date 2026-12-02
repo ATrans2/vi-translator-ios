@@ -15,7 +15,15 @@ final class VisionRecognizer: TextRecognizer, @unchecked Sendable {
     /** .accurate reads the game's small, styled text far better than .fast */
     var level: VNRequestTextRecognitionLevel = .accurate
 
+    /**
+     * Called on the core's own reading thread, which has no autorelease pool: each reading's Vision results,
+     * images and buffers are freed here, at its end (they piled up and the app ran out of memory after minutes).
+     */
     func recognize(bgra: Data, width: UInt32, height: UInt32) -> [OcrWord] {
+        autoreleasepool { read(bgra, width, height) }
+    }
+
+    private func read(_ bgra: Data, _ width: UInt32, _ height: UInt32) -> [OcrWord] {
         let w = Int(width), h = Int(height)
         guard w > 0, h > 0, bgra.count >= w * h * 4, let image = Self.image(bgra, w, h) else { return [] }
         let request = VNRecognizeTextRequest()
