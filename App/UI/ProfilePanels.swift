@@ -46,8 +46,9 @@ struct ProfilePanel: View {
                     .confirmationDialog(L("Delete the profile “{name}”? This can't be undone.", ("name", Cfg.s(p, "name"))), isPresented: $askDelete, titleVisibility: .visible) {
                         Button(L("Delete"), role: .destructive) { cfg.deleteProfile(p) }
                     }
-                // how translations look (built-in profiles: a profile of your own places each area's translation itself)
-                if builtin {
+                // how translations look (every profile, your own too: a copy kept the look it was copied with, and had
+                // nowhere to change it)
+                Group {
                     let cover = cfg.coverLook()
                     H3(L("How translations look"))
                     ForEach([(false, L("Above the game's text")), (true, L("Over the game's text, on a black box that hides it"))], id: \.0) { look in
@@ -191,7 +192,6 @@ struct AreasPanel: View {
             Field(label: L("Background")) {
                 Select(options: Schema.options("backgrounds"), value: Cfg.s(a, "background")) { a["background"] = $0; changed() }
             }
-            Check(label: L("Match the game's text size"), on: Cfg.b(a, "match_size", true)) { a["match_size"] = $0; changed() }
             Check(label: L("Only text centred in the picture (subtitles)"), on: Cfg.b(a, "centered_only")) { a["centered_only"] = $0; changed() }
             Field(label: Cfg.b(a, "match_size", true) ? L("Fine-tune") : L("Text size")) {
                 KSlider(range: 0.5...2, step: 0.05, value: Cfg.d(a, "font_scale", 1), format: { "\(Int(($0 * 100).rounded()))%" }) {
@@ -256,10 +256,16 @@ struct AreasPanel: View {
         let set: (String, Any) -> Void = { key, v in
             if !Cfg.has(a, "style") { a["style"] = Cfg.clone(m.cfg.style()) }
             (a["style"] as? NSMutableDictionary)?[key] = v
+            // (a text size picked: "Match the game's text size" unticked — the size picked is the one used from then on)
+            if key == "font_size" { a["match_size"] = false }
             changed()
         }
         ForEach(Schema.items("style").map { Cfg.s($0, "key") }, id: \.self) { key in
             if let i = Schema.item("style", key) {
+                // ("Match the game's text size" just above the text size)
+                if key == "font_size" {
+                    Check(label: L("Match the game's text size"), on: Cfg.b(a, "match_size", true)) { a["match_size"] = $0; changed() }
+                }
                 SchemaItem(item: i, value: Cfg.has(s, key) ? s[key] : nil) { k, v in set(k, v) }
             }
         }
