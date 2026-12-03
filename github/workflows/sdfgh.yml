@@ -1,0 +1,35 @@
+name: Build Unsigned IPA
+
+on:
+workflow_dispatch:
+
+jobs:
+build-ipa:
+runs-on: macos-latest
+steps:
+- name: Checkout repository
+uses: actions/checkout@v4
+  - name: Select Xcode
+    run: sudo xcode-select -s /Applications/Xcode.app
+
+  - name: Build and Package IPA
+    run: |
+      mkdir -p build/Payload
+      WORKSPACE=$(find . -maxdepth 3 -name "*.xcworkspace" | head -n 1)
+      PROJECT=$(find . -maxdepth 3 -name "*.xcodeproj" | head -n 1)
+      if [ -n "$WORKSPACE" ]; then
+        SCHEME=￼/{flag=0}flag' | head -n 1 | xargs)
+        xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release -sdk iphoneos -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNIDENTITY="" build
+      else
+        SCHEME=￼/{flag=0}flag' | head -n 1 | xargs)
+        xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release -sdk iphoneos -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNIDENTITY="" build
+      fi
+      APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -name "*.app" | head -n 1)
+      cp -r "$APP_PATH" build/Payload/
+      cd build && zip -r ../vi-translator.ipa Payload
+
+  - name: Upload IPA Artifact
+    uses: actions/upload-artifact@v4
+    with:
+      name: vi-translator-ipa
+      path: vi-translator.ipa
